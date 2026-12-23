@@ -115,6 +115,7 @@ Route::middleware(['auth', 'verified', EnsureCurrentAuthRevision::class])->group
 
     Route::middleware([EnsureRole::class.':'.UserRole::User->value, EnsureLegalAccepted::class])->group(function (): void {
         Route::get('/dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
+        Route::get('/passes', fn () => Inertia::render('passes/index'))->name('passes.index');
         Route::get('/tickets', fn () => Inertia::render('tickets/index'))->middleware(EnsureModuleEnabled::class.':tickets')->name('tickets.index');
         Route::get('/developer/tokens', fn () => Inertia::render('developer/tokens'))->name('developer.tokens');
         Route::get('/developer/webhooks', fn () => Inertia::render('developer/webhooks'))->name('developer.webhooks');

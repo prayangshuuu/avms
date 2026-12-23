@@ -41,35 +41,50 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-test('the dashboard links to each item, and says when a list failed instead of calling it empty', async () => {
+test('the dashboard shows visitor passes, and says when the list failed instead of calling it empty', async () => {
     routes = {
-        'GET /api/v1/tickets?per_page=4': () => json([{ id: '9', subject: 'Broken invoice', status: 'open', priority: 'normal' }], { total: 41 }),
-        'GET /api/v1/ai/runs?per_page=4': () => new Response('{}', { status: 500 }),
-        'GET /api/v1/me/tokens': () => json([{ id: '1' }, { id: '2' }]),
-        'GET /api/v1/webhooks': () => json([]),
+        'GET /api/v1/visitor-passes?per_page=5': () => new Response('{}', { status: 500 }),
     };
     render(<Dashboard />);
 
-    expect((await screen.findByText('Broken invoice')).closest('a')?.getAttribute('href')).toBe('/tickets?ticket=9');
-    expect(screen.getByText('41')).toBeTruthy();
-    expect(screen.getByText('—')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back, Ada');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy());
+    expect(screen.queryByText(/No visitor passes yet/)).toBeNull();
 
-    expect(screen.queryByText('No AI runs yet.')).toBeNull();
-    const run = { id: '5', model: 'gemini-2.5-flash', status: 'succeeded', input_tokens: 120, output_tokens: 30, cache_hit: false };
-    routes['GET /api/v1/ai/runs?per_page=4'] = () => json([run], { total: 1 });
+    routes['GET /api/v1/visitor-passes?per_page=5'] = () =>
+        json(
+            [
+                {
+                    id: 9,
+                    unit_number: 'A-402',
+                    visitor_name: 'Jordan Lee',
+                    visitor_phone: null,
+                    purpose: 'guest',
+                    vehicle_plate: null,
+                    notes: null,
+                    entry_code: 'AVM-4K9P2T',
+                    pass_token: 'tok-123',
+                    share_url: 'http://localhost/passes/tok-123',
+                    status: 'expected',
+                    valid_from: '2026-12-24T08:00:00+00:00',
+                    valid_until: '2026-12-24T12:00:00+00:00',
+                    checked_in_at: null,
+                    checked_out_at: null,
+                    created_at: '2026-12-24T07:50:00+00:00',
+                },
+            ],
+            { total: 1 },
+        );
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect((await screen.findByText(/150 tokens/)).closest('a')?.getAttribute('href')).toBe('/ai?run=5');
+    expect(await screen.findByText('Jordan Lee')).toBeTruthy();
+    expect(screen.getByText('AVM-4K9P2T')).toBeTruthy();
 });
 
-test('the dashboard neither shows nor requests modules that are off', async () => {
-    page.modules = { tickets: false, ai: false };
-    routes = { 'GET /api/v1/me/tokens': () => json([]), 'GET /api/v1/webhooks': () => json([]) };
+test('the dashboard shows empty state when resident has no visitor passes', async () => {
+    routes = { 'GET /api/v1/visitor-passes?per_page=5': () => json([], { total: 0 }) };
     render(<Dashboard />);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('New Ticket')).toBeNull();
-    expect(screen.queryByText('AI Workspace')).toBeNull();
+    expect(await screen.findByText(/No visitor passes yet/)).toBeTruthy();
 });
 
 const endpoint = {

@@ -1,6 +1,6 @@
 import { appRoute } from '@/lib/routes';
 import { type Module, type NavItem, type User } from '@/types';
-import { BookOpen, Gift, HelpCircle, KeyRound, LayoutGrid, LifeBuoy, LockKeyhole, Shield, Sparkles, Webhook } from 'lucide-react';
+import { BookOpen, Gift, HelpCircle, KeyRound, LayoutGrid, LifeBuoy, LockKeyhole, QrCode, Shield, ShieldCheck, Sparkles, Webhook } from 'lucide-react';
 
 export const isAdmin = (user: User | null | undefined): boolean => user?.role === 'admin';
 
@@ -11,6 +11,7 @@ const accountItems: NavItem[] = [{ title: 'Security & MFA', url: appRoute('secur
 
 const workspaceItems: NavItem[] = [
     { title: 'Dashboard', url: appRoute('dashboard'), icon: LayoutGrid },
+    { title: 'Visitor Passes', url: appRoute('passes.index'), icon: QrCode },
     { title: 'Support Tickets', url: appRoute('tickets.index'), icon: LifeBuoy, module: 'tickets' },
     { title: 'AI Runs', url: appRoute('ai.index'), icon: Sparkles, module: 'ai' },
     { title: 'Referrals', url: appRoute('referrals.index'), icon: Gift, module: 'referrals' },
@@ -20,7 +21,10 @@ const workspaceItems: NavItem[] = [
     { title: 'Sessions & Privacy', url: appRoute('security.account'), icon: Shield },
 ];
 
-const adminItems: NavItem[] = [{ title: 'Admin panel', url: appRoute('admin'), icon: LayoutGrid }];
+const adminItems: NavItem[] = [
+    { title: 'Gate Check-In', url: appRoute('gate.index'), icon: ShieldCheck },
+    { title: 'Admin panel', url: appRoute('admin'), icon: LayoutGrid },
+];
 
 type IsOn = (module: Module) => boolean;
 

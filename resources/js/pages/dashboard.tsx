@@ -1,16 +1,34 @@
+import { CopyButton } from '@/components/copy-button';
+import { DateTime } from '@/components/date-time';
 import { ResourceView } from '@/components/resource-view';
-import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApiResource } from '@/hooks/use-api-resource';
-import { useModules } from '@/hooks/use-modules';
 import AppLayout from '@/layouts/app-layout';
 import { API_ENDPOINTS, appRoute } from '@/lib/routes';
-import { cn } from '@/lib/utils';
-import { type ApiSchemas, type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight, BookOpen, KeyRound, LifeBuoy, Plus, ShieldCheck, Sparkles, UserCheck, Webhook } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Clock, Plus, QrCode, ShieldCheck } from 'lucide-react';
+
+export interface VisitorPassItem {
+    id: number;
+    unit_number: string;
+    visitor_name: string;
+    visitor_phone: string | null;
+    purpose: 'guest' | 'delivery' | 'service' | 'other';
+    vehicle_plate: string | null;
+    notes: string | null;
+    entry_code: string;
+    pass_token: string;
+    share_url: string;
+    status: 'expected' | 'checked_in' | 'checked_out' | 'cancelled' | 'expired';
+    valid_from: string;
+    valid_until: string;
+    checked_in_at: string | null;
+    checked_out_at: string | null;
+    created_at: string | null;
+}
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -19,34 +37,31 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-type Ticket = ApiSchemas['SupportTicketResource'];
-type AiRun = ApiSchemas['AiRunResource'];
-type Webhook = ApiSchemas['WebhookEndpointResource'];
+const STATUS_BADGE: Record<VisitorPassItem['status'], string> = {
+    expected: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    checked_in: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+    checked_out: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+    cancelled: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+    expired: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30',
+};
 
-function resourceTotal<T>(data: T[] | null, total: number | undefined, error: unknown): number | null {
-    if (error !== null || data === null) {
-        return null;
-    }
-
-    return total ?? data.length;
-}
+const STATUS_LABEL: Record<VisitorPassItem['status'], string> = {
+    expected: 'Expected',
+    checked_in: 'Checked In',
+    checked_out: 'Checked Out',
+    cancelled: 'Cancelled',
+    expired: 'Expired',
+};
 
 export default function Dashboard() {
     const { auth, branding } = usePage<SharedData>().props;
     const user = auth.user;
-    const isOn = useModules();
-    const ticketsOn = isOn('tickets');
-    const aiOn = isOn('ai');
+    const passesRes = useApiResource<VisitorPassItem[]>(API_ENDPOINTS.visitorPassesSummary);
+    const passes = passesRes.data ?? [];
 
-    const ticketsRes = useApiResource<Ticket[]>(ticketsOn ? API_ENDPOINTS.ticketsSummary : null);
-    const aiRes = useApiResource<AiRun[]>(aiOn ? API_ENDPOINTS.aiRunsSummary : null);
-    const tokensRes = useApiResource<{ id: string }[]>(API_ENDPOINTS.tokens);
-    const webhooksRes = useApiResource<Webhook[]>(API_ENDPOINTS.webhooks);
-
-    const ticketsTotal = resourceTotal(ticketsRes.data, ticketsRes.meta?.total, ticketsRes.error);
-    const aiRunsTotal = resourceTotal(aiRes.data, aiRes.meta?.total, aiRes.error);
-    const tokensTotal = resourceTotal(tokensRes.data, tokensRes.meta?.total, tokensRes.error);
-    const webhooksTotal = resourceTotal(webhooksRes.data, webhooksRes.meta?.total, webhooksRes.error);
+    const expectedCount = passes.filter((p) => p.status === 'expected').length;
+    const checkedInCount = passes.filter((p) => p.status === 'checked_in').length;
+    const totalCount = passesRes.meta?.total ?? passes.length;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -55,230 +70,117 @@ export default function Dashboard() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Welcome back{user ? `, ${user.name}` : ''}</h1>
-                        <p className="text-muted-foreground text-sm">{branding.name} · An overview of your account and integrations.</p>
+                        <p className="text-muted-foreground text-sm">{branding.name} · Manage your apartment visitor passes and gate arrivals.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        {aiOn && (
-                            <Button variant="outline" size="sm" asChild>
-                                <Link href={appRoute('ai.index')}>
-                                    <Sparkles className="h-4 w-4" />
-                                    AI Workspace
-                                </Link>
-                            </Button>
-                        )}
-                        {ticketsOn && (
-                            <Button size="sm" asChild>
-                                <Link href={appRoute('tickets.index')}>
-                                    <Plus className="h-4 w-4" />
-                                    New Ticket
-                                </Link>
-                            </Button>
-                        )}
+                        <Button asChild>
+                            <Link href={appRoute('passes.index')}>
+                                <Plus className="h-4 w-4" />
+                                New Visitor Pass
+                            </Link>
+                        </Button>
                     </div>
                 </div>
 
-                <div className="border-border bg-card grid grid-cols-2 divide-x divide-y rounded-xl border sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:divide-y-0 [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
-                    {ticketsOn && (
-                        <Link href={appRoute('tickets.index')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
-                            <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
-                                Support Tickets
-                                <LifeBuoy className="h-3.5 w-3.5" />
-                            </span>
-                            {ticketsRes.loading ? (
-                                <Skeleton className="mt-1 h-7 w-12" />
-                            ) : (
-                                <span className="text-2xl font-semibold tabular-nums">{ticketsTotal ?? '—'}</span>
-                            )}
-                        </Link>
-                    )}
-
-                    {aiOn && (
-                        <Link href={appRoute('ai.index')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
-                            <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
-                                AI Runs
-                                <Sparkles className="h-3.5 w-3.5" />
-                            </span>
-                            {aiRes.loading ? (
-                                <Skeleton className="mt-1 h-7 w-12" />
-                            ) : (
-                                <span className="text-2xl font-semibold tabular-nums">{aiRunsTotal ?? '—'}</span>
-                            )}
-                        </Link>
-                    )}
-
-                    <Link href={appRoute('developer.tokens')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
+                <div className="border-border bg-card grid grid-cols-1 divide-y rounded-xl border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                    <Link href={appRoute('passes.index')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
                         <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
-                            API Tokens
-                            <KeyRound className="h-3.5 w-3.5" />
+                            Expected Visitors
+                            <Clock className="h-3.5 w-3.5" />
                         </span>
-                        {tokensRes.loading ? (
+                        {passesRes.loading ? (
                             <Skeleton className="mt-1 h-7 w-12" />
-                        ) : tokensTotal === null ? (
-                            // The API only lists tokens after the identity check, so there may be no number to show.
-                            <span className="mt-1 text-sm font-medium">Confirm identity to view</span>
                         ) : (
-                            <span className="text-2xl font-semibold tabular-nums">{tokensTotal}</span>
+                            <span className="text-2xl font-semibold tabular-nums">{expectedCount}</span>
                         )}
                     </Link>
 
-                    <Link href={appRoute('developer.webhooks')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
+                    <Link href={appRoute('passes.index')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
                         <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
-                            Webhooks
-                            <Webhook className="h-3.5 w-3.5" />
+                            Checked In Now
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                         </span>
-                        {webhooksRes.loading ? (
+                        {passesRes.loading ? (
                             <Skeleton className="mt-1 h-7 w-12" />
                         ) : (
-                            <span className="text-2xl font-semibold tabular-nums">{webhooksTotal ?? '—'}</span>
+                            <span className="text-2xl font-semibold tabular-nums">{checkedInCount}</span>
+                        )}
+                    </Link>
+
+                    <Link href={appRoute('passes.index')} className="hover:bg-muted/40 flex flex-col gap-1 p-4 transition-colors">
+                        <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
+                            Total Passes
+                            <QrCode className="h-3.5 w-3.5" />
+                        </span>
+                        {passesRes.loading ? (
+                            <Skeleton className="mt-1 h-7 w-12" />
+                        ) : (
+                            <span className="text-2xl font-semibold tabular-nums">{totalCount}</span>
                         )}
                     </Link>
                 </div>
 
-                <div className={cn('grid gap-6', (ticketsOn || aiOn) && 'lg:grid-cols-3')}>
-                    <div className={cn('flex flex-col gap-6 lg:col-span-2', !ticketsOn && !aiOn && 'hidden')}>
-                        {ticketsOn && (
-                            <section className="border-border bg-card rounded-xl border">
-                                <div className="border-border flex items-center justify-between border-b px-5 py-3.5">
-                                    <h2 className="text-sm font-semibold">Recent Support Tickets</h2>
-                                    <Link
-                                        href={appRoute('tickets.index')}
-                                        className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
-                                    >
-                                        View all
-                                        <ArrowUpRight className="h-3.5 w-3.5" />
-                                    </Link>
-                                </div>
-                                <div className="p-3">
-                                    <ResourceView resource={ticketsRes} empty="No support tickets yet.">
-                                        {(items) => (
-                                            <ul className="divide-y">
-                                                {items.map((ticket) => (
-                                                    <li key={ticket.id}>
-                                                        <Link
-                                                            href={`${appRoute('tickets.index')}?ticket=${ticket.id}`}
-                                                            className="hover:bg-muted/40 flex items-center justify-between gap-4 rounded-md p-2.5 transition-colors"
-                                                        >
-                                                            <span className="min-w-0">
-                                                                <span className="block truncate text-sm font-medium">{ticket.subject}</span>
-                                                                <span className="text-muted-foreground block text-xs">
-                                                                    #{ticket.id} · Priority: {ticket.priority}
-                                                                </span>
-                                                            </span>
-                                                            <StatusBadge status={ticket.status} />
-                                                        </Link>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </ResourceView>
-                                </div>
-                            </section>
-                        )}
-
-                        {aiOn && (
-                            <section className="border-border bg-card rounded-xl border">
-                                <div className="border-border flex items-center justify-between border-b px-5 py-3.5">
-                                    <h2 className="text-sm font-semibold">Recent AI Runs</h2>
-                                    <Link
-                                        href={appRoute('ai.index')}
-                                        className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
-                                    >
-                                        Open AI workspace
-                                        <ArrowUpRight className="h-3.5 w-3.5" />
-                                    </Link>
-                                </div>
-                                <div className="p-3">
-                                    <ResourceView resource={aiRes} empty="No AI runs yet.">
-                                        {(items) => (
-                                            <ul className="divide-y">
-                                                {items.map((run) => (
-                                                    <li key={run.id}>
-                                                        <Link
-                                                            href={`${appRoute('ai.index')}?run=${run.id}`}
-                                                            className="hover:bg-muted/40 flex items-center justify-between gap-4 rounded-md p-2.5 transition-colors"
-                                                        >
-                                                            <span className="min-w-0">
-                                                                <span className="block truncate text-sm font-medium">{run.model}</span>
-                                                                <span className="text-muted-foreground block text-xs tabular-nums">
-                                                                    Run #{run.id} · {run.input_tokens + run.output_tokens} tokens
-                                                                    {run.cache_hit ? ' · cached' : ''}
-                                                                </span>
-                                                            </span>
-                                                            <StatusBadge status={run.status} />
-                                                        </Link>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </ResourceView>
-                                </div>
-                            </section>
-                        )}
+                <div className="border-border bg-card rounded-xl border p-5">
+                    <div className="mb-4 flex items-center justify-between">
+                        <div>
+                            <h2 className="text-base font-semibold">Recent Visitor Passes</h2>
+                            <p className="text-muted-foreground text-xs">Share pass links with your guests for fast gate check-in.</p>
+                        </div>
+                        <Button variant="ghost" size="sm" asChild>
+                            <Link href={appRoute('passes.index')}>
+                                View all
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                        </Button>
                     </div>
 
-                    <div className={cn('grid gap-6', !ticketsOn && !aiOn ? 'md:grid-cols-2' : 'content-start')}>
-                        <section className="border-border bg-card rounded-xl border p-5">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-semibold">Account &amp; Security</h2>
-                                <UserCheck className="text-muted-foreground h-4 w-4" />
+                    <ResourceView
+                        resource={passesRes}
+                        empty="No visitor passes yet. Create your first visitor pass to generate a shareable entry code and QR badge."
+                    >
+                        {(items) => (
+                            <div className="divide-border divide-y">
+                                {items.map((pass) => (
+                                    <div key={pass.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-medium">{pass.visitor_name}</span>
+                                                <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
+                                                    {STATUS_LABEL[pass.status]}
+                                                </Badge>
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">{pass.entry_code}</span>
+                                            </div>
+                                            <p className="text-muted-foreground text-xs">
+                                                Unit {pass.unit_number} · {pass.purpose} · Valid until <DateTime value={pass.valid_until} />
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <CopyButton value={pass.share_url} label="Copy Link" />
+                                            <Button variant="outline" size="sm" asChild>
+                                                <a href={`/passes/${pass.pass_token}`} target="_blank" rel="noreferrer">
+                                                    Open Pass
+                                                    <ArrowUpRight className="h-3.5 w-3.5" />
+                                                </a>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
-                            <dl className="mt-4 space-y-2.5 text-sm">
-                                <div className="flex items-center justify-between gap-2">
-                                    <dt className="text-muted-foreground">Email</dt>
-                                    <dd className="truncate font-medium">{user?.email ?? '—'}</dd>
-                                </div>
-                                <div className="flex items-center justify-between gap-2">
-                                    <dt className="text-muted-foreground">Verification</dt>
-                                    <dd>
-                                        <Badge variant={user?.email_verified_at ? 'default' : 'secondary'}>
-                                            {user?.email_verified_at ? 'Verified' : 'Unverified'}
-                                        </Badge>
-                                    </dd>
-                                </div>
-                            </dl>
-                            <div className="border-border mt-4 flex flex-col gap-2 border-t pt-4">
-                                <Link
-                                    href={appRoute('security.mfa')}
-                                    className="text-primary inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-                                >
-                                    <ShieldCheck className="h-3.5 w-3.5" />
-                                    Configure MFA &amp; Passkeys →
-                                </Link>
-                                <Link
-                                    href={appRoute('security.account')}
-                                    className="text-primary inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-                                >
-                                    <UserCheck className="h-3.5 w-3.5" />
-                                    Sessions, Exports &amp; Privacy →
-                                </Link>
-                            </div>
-                        </section>
+                        )}
+                    </ResourceView>
+                </div>
 
-                        <section className="border-border bg-card rounded-xl border p-5">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-semibold">Developer tools</h2>
-                                <BookOpen className="text-muted-foreground h-4 w-4" />
-                            </div>
-                            <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-                                Create API tokens, send signed events to your own services, and read the API reference.
-                            </p>
-                            <div className="mt-4 flex flex-col gap-2">
-                                <Link href={appRoute('developer.tokens')} className="text-primary text-xs font-medium hover:underline">
-                                    Manage API tokens →
-                                </Link>
-                                <Link href={appRoute('developer.webhooks')} className="text-primary text-xs font-medium hover:underline">
-                                    Configure webhooks →
-                                </Link>
-                                <a
-                                    href={appRoute('api.docs.ui')}
-                                    className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
-                                >
-                                    API reference
-                                    <ArrowUpRight className="h-3.5 w-3.5" />
-                                </a>
-                            </div>
-                        </section>
+                <div className="border-border bg-card flex items-center justify-between rounded-xl border p-4">
+                    <div className="flex items-center gap-3">
+                        <ShieldCheck className="text-muted-foreground h-5 w-5" />
+                        <div>
+                            <p className="text-sm font-medium">Account Security & Privacy</p>
+                            <p className="text-muted-foreground text-xs">Manage passkeys, two-factor authentication, and active sessions.</p>
+                        </div>
                     </div>
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={appRoute('security.mfa')}>Security</Link>
+                    </Button>
                 </div>
             </div>
         </AppLayout>
