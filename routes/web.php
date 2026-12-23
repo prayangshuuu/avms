@@ -117,6 +117,10 @@ Route::middleware(['auth', 'verified', EnsureCurrentAuthRevision::class])->group
 
     Route::post('/impersonation/exit', [ImpersonationController::class, 'exit'])->name('impersonation.exit');
 
+    Route::middleware([EnsureRole::class.':'.UserRole::Admin->value, EnsureLegalAccepted::class])->group(function (): void {
+        Route::get('/gate', fn () => Inertia::render('gate/index'))->name('gate.index');
+    });
+
     Route::middleware([EnsureRole::class.':'.UserRole::User->value, EnsureLegalAccepted::class])->group(function (): void {
         Route::get('/dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
         Route::get('/passes', fn () => Inertia::render('passes/index'))->name('passes.index');
