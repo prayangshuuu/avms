@@ -12,6 +12,7 @@ use App\Http\Controllers\DemoInboxController;
 use App\Http\Controllers\FaqController as WebFaqController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LegalController as WebLegalController;
+use App\Http\Controllers\PublicVisitorPassController;
 use App\Http\Controllers\ReferralRedirectController;
 use App\Http\Controllers\UploadDownloadController;
 use App\Http\Middleware\EnsureCurrentAuthRevision;
@@ -73,6 +74,9 @@ Route::middleware(['auth', EnsureCurrentAuthRevision::class])->group(function ()
 });
 
 Route::get('/legal/{slug}', [WebLegalController::class, 'show'])->where('slug', '[a-z0-9\-]+')->name('legal.show');
+Route::get('/passes/{token}', [PublicVisitorPassController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{16,64}')
+    ->name('passes.show');
 
 Route::middleware(['auth', 'verified', EnsureCurrentAuthRevision::class])->group(function (): void {
     Route::get('/sudo', [SudoController::class, 'show'])->name('sudo.confirm');
