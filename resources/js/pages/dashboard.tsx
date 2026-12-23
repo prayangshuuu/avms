@@ -1,9 +1,14 @@
 import { CopyButton } from '@/components/copy-button';
 import { DateTime } from '@/components/date-time';
 import { ResourceView } from '@/components/resource-view';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+    VISITOR_PASS_PURPOSE_LABELS,
+    VisitorPassStatusBadge,
+    type VisitorPassPurposeValue,
+    type VisitorPassStatusValue,
+} from '@/components/visitor-pass-status-badge';
 import { useApiResource } from '@/hooks/use-api-resource';
 import AppLayout from '@/layouts/app-layout';
 import { API_ENDPOINTS, appRoute } from '@/lib/routes';
@@ -16,13 +21,13 @@ export interface VisitorPassItem {
     unit_number: string;
     visitor_name: string;
     visitor_phone: string | null;
-    purpose: 'guest' | 'delivery' | 'service' | 'other';
+    purpose: VisitorPassPurposeValue;
     vehicle_plate: string | null;
     notes: string | null;
     entry_code: string;
     pass_token: string;
     share_url: string;
-    status: 'expected' | 'checked_in' | 'checked_out' | 'cancelled' | 'expired';
+    status: VisitorPassStatusValue;
     valid_from: string;
     valid_until: string;
     checked_in_at: string | null;
@@ -36,22 +41,6 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: appRoute('dashboard'),
     },
 ];
-
-const STATUS_BADGE: Record<VisitorPassItem['status'], string> = {
-    expected: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-    checked_in: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-    checked_out: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-    cancelled: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
-    expired: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30',
-};
-
-const STATUS_LABEL: Record<VisitorPassItem['status'], string> = {
-    expected: 'Expected',
-    checked_in: 'Checked In',
-    checked_out: 'Checked Out',
-    cancelled: 'Cancelled',
-    expired: 'Expired',
-};
 
 export default function Dashboard() {
     const { auth, branding } = usePage<SharedData>().props;
@@ -69,7 +58,7 @@ export default function Dashboard() {
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">Welcome back{user ? `, ${user.name}` : ''}</h1>
+                        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Welcome back{user ? `, ${user.name}` : ''}</h1>
                         <p className="text-muted-foreground text-sm">{branding.name} · Manage your apartment visitor passes and gate arrivals.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -121,7 +110,7 @@ export default function Dashboard() {
                 </div>
 
                 <div className="border-border bg-card rounded-xl border p-5">
-                    <div className="mb-4 flex items-center justify-between">
+                    <div className="mb-4 flex items-center justify-between gap-2">
                         <div>
                             <h2 className="text-base font-semibold">Recent Visitor Passes</h2>
                             <p className="text-muted-foreground text-xs">Share pass links with your guests for fast gate check-in.</p>
@@ -141,22 +130,21 @@ export default function Dashboard() {
                         {(items) => (
                             <div className="divide-border divide-y">
                                 {items.map((pass) => (
-                                    <div key={pass.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="space-y-1">
+                                    <div key={pass.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="font-medium">{pass.visitor_name}</span>
-                                                <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
-                                                    {STATUS_LABEL[pass.status]}
-                                                </Badge>
-                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">
+                                                <VisitorPassStatusBadge status={pass.status} />
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
                                                     {pass.entry_code}
                                                 </span>
                                             </div>
-                                            <p className="text-muted-foreground text-xs">
-                                                Unit {pass.unit_number} · {pass.purpose} · Valid until <DateTime value={pass.valid_until} />
+                                            <p className="text-muted-foreground text-xs tabular-nums">
+                                                Unit {pass.unit_number} · {VISITOR_PASS_PURPOSE_LABELS[pass.purpose] ?? pass.purpose} · Valid until{' '}
+                                                <DateTime value={pass.valid_until} />
                                             </p>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <CopyButton value={pass.share_url} label="Copy Link" />
                                             <Button variant="outline" size="sm" asChild>
                                                 <a href={`/passes/${pass.pass_token}`} target="_blank" rel="noreferrer">
@@ -172,9 +160,9 @@ export default function Dashboard() {
                     </ResourceView>
                 </div>
 
-                <div className="border-border bg-card flex items-center justify-between rounded-xl border p-4">
+                <div className="border-border bg-card flex items-center justify-between gap-4 rounded-xl border p-4">
                     <div className="flex items-center gap-3">
-                        <ShieldCheck className="text-muted-foreground h-5 w-5" />
+                        <ShieldCheck className="text-muted-foreground h-5 w-5 shrink-0" />
                         <div>
                             <p className="text-sm font-medium">Account Security & Privacy</p>
                             <p className="text-muted-foreground text-xs">Manage passkeys, two-factor authentication, and active sessions.</p>

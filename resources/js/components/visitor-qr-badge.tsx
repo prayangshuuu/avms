@@ -57,9 +57,10 @@ export function VisitorQrBadge({ code, token, size = 160 }: VisitorQrBadgeProps)
             width={size}
             height={size}
             viewBox="0 0 21 21"
+            shapeRendering="crispEdges"
             role="img"
             aria-label={`Visitor pass QR code for ${code}`}
-            className="rounded-lg bg-white p-2 shadow-xs ring-1 ring-slate-200"
+            className="rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/80"
         >
             <rect width="21" height="21" fill="#ffffff" />
             {cells.map((cell, idx) => (

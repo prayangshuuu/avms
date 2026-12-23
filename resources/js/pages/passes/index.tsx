@@ -4,9 +4,14 @@ import { DateTime } from '@/components/date-time';
 import { FormField } from '@/components/form-field';
 import { ResourceView } from '@/components/resource-view';
 import { SubmitButton } from '@/components/submit-button';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    VISITOR_PASS_PURPOSE_LABELS,
+    VISITOR_PASS_STATUS_LABELS,
+    VisitorPassStatusBadge,
+    type VisitorPassPurposeValue,
+} from '@/components/visitor-pass-status-badge';
 import { useApiResource } from '@/hooks/use-api-resource';
 import AppLayout from '@/layouts/app-layout';
 import { ApiRequestError, apiRequest } from '@/lib/api';
@@ -23,22 +28,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Visitor Passes', href: appRoute('passes.index') },
 ];
 
-const STATUS_BADGE: Record<VisitorPassItem['status'], string> = {
-    expected: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-    checked_in: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-    checked_out: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-    cancelled: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
-    expired: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30',
-};
-
-const STATUS_LABEL: Record<VisitorPassItem['status'], string> = {
-    expected: 'Expected',
-    checked_in: 'Checked In',
-    checked_out: 'Checked Out',
-    cancelled: 'Cancelled',
-    expired: 'Expired',
-};
-
 function toLocalInputValue(date: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -52,7 +41,7 @@ export default function VisitorPassesIndex() {
     const [visitorName, setVisitorName] = useState('');
     const [unitNumber, setUnitNumber] = useState('A-402');
     const [visitorPhone, setVisitorPhone] = useState('');
-    const [purpose, setPurpose] = useState<'guest' | 'delivery' | 'service' | 'other'>('guest');
+    const [purpose, setPurpose] = useState<VisitorPassPurposeValue>('guest');
     const [vehiclePlate, setVehiclePlate] = useState('');
     const [notes, setNotes] = useState('');
     const [validFrom, setValidFrom] = useState(() => toLocalInputValue(new Date()));
@@ -60,6 +49,12 @@ export default function VisitorPassesIndex() {
     const [submitting, setSubmitting] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
     const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+    function applyDurationPreset(hours: number) {
+        const start = validFrom ? new Date(validFrom) : new Date();
+        const base = Number.isNaN(start.getTime()) ? new Date() : start;
+        setValidUntil(toLocalInputValue(new Date(base.getTime() + hours * 60 * 60 * 1000)));
+    }
 
     async function handleCreate(e: FormEvent) {
         e.preventDefault();
@@ -125,14 +120,31 @@ export default function VisitorPassesIndex() {
             <Head title="Visitor Passes" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Visitor Passes</h1>
+                    <h1 className="text-2xl font-semibold tracking-[-0.02em]">Visitor Passes</h1>
                     <p className="text-muted-foreground text-sm">Pre-register guests, deliveries, and service visits for your apartment unit.</p>
                 </div>
 
                 <form onSubmit={(e) => void handleCreate(e)} className="border-border bg-card space-y-4 rounded-xl border p-5">
-                    <div className="flex items-center gap-2">
-                        <QrCode className="h-4 w-4 text-teal-600" />
-                        <h2 className="text-base font-semibold">Create New Visitor Pass</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <QrCode className="h-4 w-4 text-teal-600" />
+                            <h2 className="text-base font-semibold">Create New Visitor Pass</h2>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-muted-foreground text-xs">Duration:</span>
+                            {[2, 4, 12].map((hours) => (
+                                <Button
+                                    key={hours}
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2.5 text-xs"
+                                    onClick={() => applyDurationPreset(hours)}
+                                >
+                                    {hours}h
+                                </Button>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -159,7 +171,7 @@ export default function VisitorPassesIndex() {
                                 <select
                                     {...control}
                                     value={purpose}
-                                    onChange={(e) => setPurpose(e.target.value as typeof purpose)}
+                                    onChange={(e) => setPurpose(e.target.value as VisitorPassPurposeValue)}
                                     className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
                                 >
                                     <option value="guest">Guest</option>
@@ -238,7 +250,7 @@ export default function VisitorPassesIndex() {
                                     variant={statusFilter === status ? 'default' : 'outline'}
                                     onClick={() => setStatusFilter(status)}
                                 >
-                                    {status === 'all' ? 'All' : STATUS_LABEL[status]}
+                                    {status === 'all' ? 'All' : VISITOR_PASS_STATUS_LABELS[status]}
                                 </Button>
                             ))}
                         </div>
@@ -249,24 +261,22 @@ export default function VisitorPassesIndex() {
                             <div className="divide-border divide-y">
                                 {passes.map((pass) => (
                                     <div key={pass.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="space-y-1">
+                                        <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="font-medium">{pass.visitor_name}</span>
-                                                <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
-                                                    {STATUS_LABEL[pass.status]}
-                                                </Badge>
-                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">
+                                                <VisitorPassStatusBadge status={pass.status} />
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
                                                     {pass.entry_code}
                                                 </span>
                                             </div>
-                                            <p className="text-muted-foreground text-xs">
-                                                Unit {pass.unit_number} · {pass.purpose}
+                                            <p className="text-muted-foreground text-xs tabular-nums">
+                                                Unit {pass.unit_number} · {VISITOR_PASS_PURPOSE_LABELS[pass.purpose] ?? pass.purpose}
                                                 {pass.vehicle_plate ? ` · Plate ${pass.vehicle_plate}` : ''} · <DateTime value={pass.valid_from} /> →{' '}
                                                 <DateTime value={pass.valid_until} />
                                             </p>
                                             {pass.notes && <p className="text-muted-foreground text-xs italic">“{pass.notes}”</p>}
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <CopyButton value={pass.share_url} label="Copy Link" />
                                             <Button variant="outline" size="sm" asChild>
                                                 <a href={`/passes/${pass.pass_token}`} target="_blank" rel="noreferrer">
