@@ -30,7 +30,7 @@ class RuntimeSettingsService
     public const SCHEMA = [
         // Six core feature flags
         'flag_registrations_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => true],
-        'flag_tickets_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => true],
+        'flag_tickets_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => false],
         'flag_oauth_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => false],
         'flag_referrals_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => false],
         'flag_ai_enabled' => ['type' => 'bool', 'secret' => false, 'sensitive' => true, 'default_config' => null, 'default' => false],
@@ -58,9 +58,9 @@ class RuntimeSettingsService
 
         // Branding overrides (DB -> config/ENV precedence)
         'branding_name' => ['type' => 'string', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.name', 'default' => 'avms'],
-        'branding_tagline' => ['type' => 'string', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.tagline', 'default' => 'Production-ready Laravel 12 starter'],
-        'branding_primary_color' => ['type' => 'color', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.theme.primary_color', 'default' => '#18181b'],
-        'branding_accent_color' => ['type' => 'color', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.theme.accent_color', 'default' => '#2563eb'],
+        'branding_tagline' => ['type' => 'string', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.tagline', 'default' => 'Smart Apartment Visitor Passes & Gate Check-In'],
+        'branding_primary_color' => ['type' => 'color', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.theme.primary_color', 'default' => '#0f172a'],
+        'branding_accent_color' => ['type' => 'color', 'secret' => false, 'sensitive' => false, 'default_config' => 'avms.branding.theme.accent_color', 'default' => '#0d9488'],
         'branding_light_upload_id' => ['type' => 'nullable_int', 'secret' => false, 'sensitive' => false, 'default_config' => null, 'default' => null],
         'branding_dark_upload_id' => ['type' => 'nullable_int', 'secret' => false, 'sensitive' => false, 'default_config' => null, 'default' => null],
         'branding_favicon_upload_id' => ['type' => 'nullable_int', 'secret' => false, 'sensitive' => false, 'default_config' => null, 'default' => null],

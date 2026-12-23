@@ -9,10 +9,10 @@ $webauthnUrl = str_replace('//127.0.0.1', '//localhost', (string) env('APP_URL',
 return [
     'branding' => [
         'name' => env('APP_NAME', 'avms'),
-        'tagline' => 'Production-ready Laravel 12 starter',
+        'tagline' => 'Smart Apartment Visitor Passes & Gate Check-In',
         'theme' => [
-            'primary_color' => '#18181b',
-            'accent_color' => '#2563eb',
+            'primary_color' => '#0f172a',
+            'accent_color' => '#0d9488',
         ],
         'logos' => [
             'light_url' => '/logo.svg',

@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "avms/avms",
     "type": "project",
-    "description": "Production-ready Laravel 12 boilerplate with account security, administration, versioned API, and optional Gemini integration.",
+    "description": "Apartment Visitors Management System built with Laravel 12, Inertia 3, React 19, and Filament 5.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
