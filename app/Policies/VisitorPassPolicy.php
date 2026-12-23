@@ -15,7 +15,7 @@ class VisitorPassPolicy
 
     public function view(User $user, VisitorPass $visitorPass): bool
     {
-        return $user->role === UserRole::Admin || $visitorPass->user_id === $user->id;
+        return $user->isAdmin() || $visitorPass->user_id === $user->id;
     }
 
     public function create(User $user): bool
@@ -25,11 +25,11 @@ class VisitorPassPolicy
 
     public function cancel(User $user, VisitorPass $visitorPass): bool
     {
-        return $user->role === UserRole::Admin || $visitorPass->user_id === $user->id;
+        return $user->isAdmin() || $visitorPass->user_id === $user->id;
     }
 
     public function gateAction(User $user): bool
     {
-        return $user->role === UserRole::Admin;
+        return $user->isAdmin();
     }
 }

@@ -18,7 +18,7 @@ class VisitorPassServiceTest extends TestCase
 
     public function test_resident_can_create_and_cancel_visitor_pass(): void
     {
-        $resident = User::factory()->create(['role' => UserRole::User]);
+        $resident = User::factory()->create(['role' => UserRole::User->value]);
         $service = app(VisitorPassService::class);
 
         $pass = $service->createForUser($resident, [
@@ -43,9 +43,9 @@ class VisitorPassServiceTest extends TestCase
 
     public function test_policy_denies_other_resident_from_viewing_or_cancelling(): void
     {
-        $owner = User::factory()->create(['role' => UserRole::User]);
-        $other = User::factory()->create(['role' => UserRole::User]);
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $owner = User::factory()->create(['role' => UserRole::User->value]);
+        $other = User::factory()->create(['role' => UserRole::User->value]);
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
         $pass = VisitorPass::factory()->for($owner, 'resident')->create();
 
         $this->assertTrue($owner->can('view', $pass));
@@ -59,8 +59,8 @@ class VisitorPassServiceTest extends TestCase
 
     public function test_gate_check_in_and_check_out_lifecycle(): void
     {
-        $resident = User::factory()->create(['role' => UserRole::User]);
-        $staff = User::factory()->create(['role' => UserRole::Admin]);
+        $resident = User::factory()->create(['role' => UserRole::User->value]);
+        $staff = User::factory()->create(['role' => UserRole::Admin->value]);
         $service = app(VisitorPassService::class);
 
         $pass = VisitorPass::factory()->for($resident, 'resident')->create();
@@ -78,7 +78,7 @@ class VisitorPassServiceTest extends TestCase
 
     public function test_expired_pass_cannot_be_checked_in(): void
     {
-        $staff = User::factory()->create(['role' => UserRole::Admin]);
+        $staff = User::factory()->create(['role' => UserRole::Admin->value]);
         $pass = VisitorPass::factory()->expired()->create();
         $service = app(VisitorPassService::class);
 

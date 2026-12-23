@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AiRunController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\FaqController;
+use App\Http\Controllers\Api\V1\GateController;
 use App\Http\Controllers\Api\V1\LegalController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\TicketController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\UploadController;
+use App\Http\Controllers\Api\V1\VisitorPassController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Middleware\EnsureCurrentAuthRevision;
 use App\Http\Middleware\EnsureLegalAccepted;
@@ -124,6 +126,11 @@ Route::prefix('v1')
 
                     // make:module adds new modules above this line.
 
+                    Route::get('/visitor-passes', [VisitorPassController::class, 'index'])->name('api.v1.visitor-passes.index');
+                    Route::post('/visitor-passes', [VisitorPassController::class, 'store'])->name('api.v1.visitor-passes.store');
+                    Route::get('/visitor-passes/{visitorPass}', [VisitorPassController::class, 'show'])->name('api.v1.visitor-passes.show');
+                    Route::post('/visitor-passes/{visitorPass}/cancel', [VisitorPassController::class, 'cancel'])->name('api.v1.visitor-passes.cancel');
+
                     Route::middleware(RequireSudo::class)->group(function (): void {
                         Route::post('/webhooks', [WebhookController::class, 'store'])->name('api.v1.webhooks.store');
                         Route::patch('/webhooks/{endpoint}', [WebhookController::class, 'update'])->name('api.v1.webhooks.update');
@@ -149,6 +156,10 @@ Route::prefix('v1')
                             Route::get('/tickets', [AdminTicketController::class, 'index'])->middleware(EnsureModuleEnabled::class.':tickets')->name('api.v1.admin.tickets.index');
                             Route::patch('/tickets/{ticket}', [AdminTicketController::class, 'update'])->middleware(EnsureModuleEnabled::class.':tickets')->name('api.v1.admin.tickets.update');
                             Route::get('/referrals/leaderboard', [AdminReferralController::class, 'leaderboard'])->middleware(EnsureModuleEnabled::class.':referrals')->name('api.v1.admin.referrals.leaderboard');
+                            Route::get('/gate/passes', [GateController::class, 'index'])->name('api.v1.admin.gate.passes.index');
+                            Route::post('/gate/lookup', [GateController::class, 'lookup'])->name('api.v1.admin.gate.lookup');
+                            Route::post('/gate/passes/{visitorPass}/check-in', [GateController::class, 'checkIn'])->name('api.v1.admin.gate.passes.check-in');
+                            Route::post('/gate/passes/{visitorPass}/check-out', [GateController::class, 'checkOut'])->name('api.v1.admin.gate.passes.check-out');
 
                             Route::middleware(RequireSudo::class)->group(function (): void {
                                 Route::post('/users/{user}/actions', [AdminUserController::class, 'action'])->name('api.v1.admin.users.actions');
