@@ -1,6 +1,19 @@
 import { appRoute } from '@/lib/routes';
 import { type Module, type NavItem, type User } from '@/types';
-import { BookOpen, Gift, HelpCircle, KeyRound, LayoutGrid, LifeBuoy, LockKeyhole, QrCode, Shield, ShieldCheck, Sparkles, Webhook } from 'lucide-react';
+import {
+    BookOpen,
+    Gift,
+    HelpCircle,
+    KeyRound,
+    LayoutGrid,
+    LifeBuoy,
+    LockKeyhole,
+    QrCode,
+    Shield,
+    ShieldCheck,
+    Sparkles,
+    Webhook,
+} from 'lucide-react';
 
 export const isAdmin = (user: User | null | undefined): boolean => user?.role === 'admin';
 

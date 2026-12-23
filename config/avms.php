@@ -11,8 +11,8 @@ return [
         'name' => env('APP_NAME', 'avms'),
         'tagline' => 'Smart Apartment Visitor Passes & Gate Check-In',
         'theme' => [
-            'primary_color' => '#0f172a',
-            'accent_color' => '#0d9488',
+            'primary_color' => '#18181b',
+            'accent_color' => '#2563eb',
         ],
         'logos' => [
             'light_url' => '/logo.svg',

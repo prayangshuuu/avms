@@ -25,8 +25,8 @@ export default function Welcome() {
                         {branding?.tagline || 'Smart Apartment Visitor Passes & Gate Check-In'}
                     </h1>
                     <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
-                        Pre-register guests, deliveries, and service technicians in seconds. Share a one-tap digital pass with a unique entry
-                        code and QR badge, and let building security check visitors in and out with one click.
+                        Pre-register guests, deliveries, and service technicians in seconds. Share a one-tap digital pass with a unique entry code and
+                        QR badge, and let building security check visitors in and out with one click.
                     </p>
                     <div className="mt-6 flex flex-wrap items-center gap-3">
                         {auth?.user ? (

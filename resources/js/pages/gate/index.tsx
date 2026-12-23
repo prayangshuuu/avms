@@ -123,13 +123,16 @@ export default function GateIndex() {
                     </form>
 
                     {lookupError && (
-                        <div className="border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-lg border p-3 text-sm" role="alert">
+                        <div
+                            className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
+                            role="alert"
+                        >
                             {lookupError}
                         </div>
                     )}
 
                     {lookedUpPass && (
-                        <div className="border-teal-500/30 bg-teal-500/5 flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-4 rounded-lg border border-teal-500/30 bg-teal-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-lg font-semibold">{lookedUpPass.visitor_name}</span>
@@ -200,7 +203,9 @@ export default function GateIndex() {
                                                 <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
                                                     {STATUS_LABEL[pass.status]}
                                                 </Badge>
-                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">{pass.entry_code}</span>
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">
+                                                    {pass.entry_code}
+                                                </span>
                                             </div>
                                             <p className="text-muted-foreground text-xs">
                                                 Unit {pass.unit_number} · {pass.purpose}

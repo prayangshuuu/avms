@@ -22,10 +22,7 @@ interface PublicPassProps {
     };
 }
 
-const STATUS_CONFIG: Record<
-    PublicPassProps['pass']['status'],
-    { label: string; banner: string; badge: string; message: string }
-> = {
+const STATUS_CONFIG: Record<PublicPassProps['pass']['status'], { label: string; banner: string; badge: string; message: string }> = {
     expected: {
         label: 'Valid for Entry',
         banner: 'bg-teal-500/10 text-teal-800 dark:text-teal-200 border-teal-500/30',

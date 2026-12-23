@@ -8,7 +8,29 @@ use Database\Factories\VisitorPassFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $unit_number
+ * @property string $visitor_name
+ * @property string|null $visitor_phone
+ * @property VisitorPassPurpose $purpose
+ * @property string|null $vehicle_plate
+ * @property string|null $notes
+ * @property string $entry_code
+ * @property string $pass_token
+ * @property VisitorPassStatus $status
+ * @property Carbon $valid_from
+ * @property Carbon $valid_until
+ * @property Carbon|null $checked_in_at
+ * @property Carbon|null $checked_out_at
+ * @property int|null $checked_in_by
+ * @property int|null $checked_out_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class VisitorPass extends Model
 {
     /** @use HasFactory<VisitorPassFactory> */

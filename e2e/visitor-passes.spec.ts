@@ -1,0 +1,43 @@
+import { expect } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsDemo, test } from './helpers';
+
+test('resident creates visitor pass, guest views public pass, and admin checks in and out at gate', async ({ page, context }) => {
+    await signInAsDemo(page, 'User');
+    await page.goto('/passes');
+
+    await page.getByLabel('Visitor Name').fill('Taylor Brooks');
+    await page.getByLabel('Unit / Apartment').fill('B-1204');
+    await page.getByRole('button', { name: 'Generate Visitor Pass' }).click();
+
+    await expect(page.getByText('Taylor Brooks').first()).toBeVisible();
+    const passRow = page.locator('div', { hasText: 'Taylor Brooks' }).filter({ hasText: 'B-1204' }).first();
+    const codeText = (await passRow.locator('.font-mono').first().textContent())?.trim() ?? '';
+    expect(codeText).toMatch(/^AVM-[A-Z0-9]{6}$/);
+
+    const openPassHref = await passRow.getByRole('link', { name: 'Open Pass' }).getAttribute('href');
+    expect(openPassHref).toBeTruthy();
+
+    // Open public pass in a fresh context (unauthenticated) on a phone-sized viewport
+    const guestPage = await context.newPage();
+    await guestPage.setViewportSize({ width: 375, height: 812 });
+    await guestPage.goto(openPassHref!);
+    await expect(guestPage.getByRole('heading', { name: 'Taylor Brooks' })).toBeVisible();
+    await expect(guestPage.getByText(codeText)).toBeVisible();
+    await expect(guestPage.getByRole('img', { name: `Visitor pass QR code for ${codeText}` })).toBeVisible();
+    await expectNoSidewaysScroll(guestPage);
+    await guestPage.close();
+
+    // Sign in as Admin and verify + check in + check out at /gate
+    await signInAsDemo(page, 'Admin');
+    await page.goto('/gate');
+
+    await page.getByLabel('Entry code').fill(codeText);
+    await page.getByRole('button', { name: 'Verify Code' }).click();
+
+    await expect(page.getByText('Taylor Brooks').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Check In' }).first().click();
+    await expect(page.getByText('Checked In').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Check Out' }).first().click();
+    await expect(page.getByText('Checked Out').first()).toBeVisible();
+});

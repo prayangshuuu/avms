@@ -148,7 +148,9 @@ export default function Dashboard() {
                                                 <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
                                                     {STATUS_LABEL[pass.status]}
                                                 </Badge>
-                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">{pass.entry_code}</span>
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">
+                                                    {pass.entry_code}
+                                                </span>
                                             </div>
                                             <p className="text-muted-foreground text-xs">
                                                 Unit {pass.unit_number} · {pass.purpose} · Valid until <DateTime value={pass.valid_until} />

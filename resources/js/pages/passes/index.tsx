@@ -150,13 +150,7 @@ export default function VisitorPassesIndex() {
 
                         <FormField id="unit_number" label="Unit / Apartment" error={fieldErrors.unit_number}>
                             {(control) => (
-                                <Input
-                                    {...control}
-                                    value={unitNumber}
-                                    onChange={(e) => setUnitNumber(e.target.value)}
-                                    placeholder="A-402"
-                                    required
-                                />
+                                <Input {...control} value={unitNumber} onChange={(e) => setUnitNumber(e.target.value)} placeholder="A-402" required />
                             )}
                         </FormField>
 
@@ -178,13 +172,7 @@ export default function VisitorPassesIndex() {
 
                         <FormField id="valid_from" label="Valid From" error={fieldErrors.valid_from}>
                             {(control) => (
-                                <Input
-                                    {...control}
-                                    type="datetime-local"
-                                    value={validFrom}
-                                    onChange={(e) => setValidFrom(e.target.value)}
-                                    required
-                                />
+                                <Input {...control} type="datetime-local" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} required />
                             )}
                         </FormField>
 
@@ -202,12 +190,7 @@ export default function VisitorPassesIndex() {
 
                         <FormField id="vehicle_plate" label="Vehicle Plate (optional)">
                             {(control) => (
-                                <Input
-                                    {...control}
-                                    value={vehiclePlate}
-                                    onChange={(e) => setVehiclePlate(e.target.value)}
-                                    placeholder="ABC-1234"
-                                />
+                                <Input {...control} value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} placeholder="ABC-1234" />
                             )}
                         </FormField>
                     </div>
@@ -272,7 +255,9 @@ export default function VisitorPassesIndex() {
                                                 <Badge variant="outline" className={STATUS_BADGE[pass.status]}>
                                                     {STATUS_LABEL[pass.status]}
                                                 </Badge>
-                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">{pass.entry_code}</span>
+                                                <span className="bg-muted rounded px-2 py-0.5 font-mono text-xs font-semibold">
+                                                    {pass.entry_code}
+                                                </span>
                                             </div>
                                             <p className="text-muted-foreground text-xs">
                                                 Unit {pass.unit_number} · {pass.purpose}

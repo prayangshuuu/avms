@@ -17,8 +17,7 @@ export function VisitorQrBadge({ code, token, size = 160 }: VisitorQrBadgeProps)
             hash = Math.imul(hash, 16777619);
         }
 
-        const isFinder = (r: number, c: number) =>
-            (r < 7 && c < 7) || (r < 7 && c >= grid - 7) || (r >= grid - 7 && c < 7);
+        const isFinder = (r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c >= grid - 7) || (r >= grid - 7 && c < 7);
 
         const isFinderFilled = (r: number, c: number, originR: number, originC: number) => {
             const dr = r - originR;
@@ -42,7 +41,7 @@ export function VisitorQrBadge({ code, token, size = 160 }: VisitorQrBadgeProps)
                 } else if (!isFinder(r, c)) {
                     hash ^= (r * 31 + c * 17) & 0xff;
                     hash = Math.imul(hash, 16777619);
-                    filled = ((hash >>> 0) % 10) < 5;
+                    filled = (hash >>> 0) % 10 < 5;
                 }
 
                 if (filled) {
