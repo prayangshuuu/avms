@@ -114,7 +114,7 @@ class VisitorPassApiTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Admin->value]);
 
         $expected = VisitorPass::factory()->for($resident, 'resident')->create(['visitor_name' => 'Maya', 'unit_number' => 'A-101']);
-        $expired = VisitorPass::factory()->for($resident, 'resident')->expired()->create(['visitor_name' => 'Old']);
+        $expired = VisitorPass::factory()->for($resident, 'resident')->expired()->create(['visitor_name' => 'Old', 'unit_number' => 'Z-999']);
 
         $this->actingAs($resident)
             ->getJson("/api/v1/visitor-passes/{$expected->id}")

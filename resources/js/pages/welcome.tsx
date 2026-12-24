@@ -53,35 +53,35 @@ export default function Welcome() {
                         )}
                     </div>
 
-                    <dl className="border-border divide-border divide-y border-t pt-6">
-                        <div className="flex items-start gap-3 py-3">
+                    <ul className="border-border divide-border divide-y border-t pt-6">
+                        <li className="flex items-start gap-3 py-3">
                             <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-teal-600 dark:text-teal-400" />
                             <div>
-                                <dt className="text-sm font-medium">Instant Digital Passes</dt>
-                                <dd className="text-muted-foreground text-sm">
+                                <h2 className="text-sm font-medium">Instant Digital Passes</h2>
+                                <p className="text-muted-foreground text-sm">
                                     Time-bounded passes with a 6-character entry code—no app download required for guests.
-                                </dd>
+                                </p>
                             </div>
-                        </div>
-                        <div className="flex items-start gap-3 py-3">
+                        </li>
+                        <li className="flex items-start gap-3 py-3">
                             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-teal-600 dark:text-teal-400" />
                             <div>
-                                <dt className="text-sm font-medium">One-Click Gate Check-In</dt>
-                                <dd className="text-muted-foreground text-sm">
+                                <h2 className="text-sm font-medium">One-Click Gate Check-In</h2>
+                                <p className="text-muted-foreground text-sm">
                                     Security verifies codes at the Gate Desk, rejects expired passes, and logs every arrival and exit.
-                                </dd>
+                                </p>
                             </div>
-                        </div>
-                        <div className="flex items-start gap-3 py-3">
+                        </li>
+                        <li className="flex items-start gap-3 py-3">
                             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-teal-600 dark:text-teal-400" />
                             <div>
-                                <dt className="text-sm font-medium">Live Unit Visibility</dt>
-                                <dd className="text-muted-foreground text-sm">
+                                <h2 className="text-sm font-medium">Live Unit Visibility</h2>
+                                <p className="text-muted-foreground text-sm">
                                     Residents see check-in status in real time and can cancel upcoming passes anytime.
-                                </dd>
+                                </p>
                             </div>
-                        </div>
-                    </dl>
+                        </li>
+                    </ul>
                 </div>
 
                 <div className="border-border bg-card mx-auto w-full max-w-sm overflow-hidden rounded-2xl border shadow-md">
