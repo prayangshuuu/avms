@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreUploadRequest;
 use App\Http\Resources\Api\V1\UploadResource;
@@ -39,10 +38,6 @@ class UploadController extends Controller
 
         if ($upload->owner_id !== $user->id && ! $user->isAdmin()) {
             throw new ApiException(403, 'forbidden', 'You do not have permission to access this upload.');
-        }
-
-        if ($upload->purpose === 'ticket' && ! Module::Tickets->isOn()) {
-            throw new ApiException(403, 'feature_disabled', 'Support tickets are currently disabled.');
         }
 
         return response()->json([

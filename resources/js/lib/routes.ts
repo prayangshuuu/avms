@@ -4,9 +4,6 @@ export const APP_ROUTES = {
     'passes.index': '/passes',
     'gate.index': '/gate',
     admin: '/admin',
-    'tickets.index': '/tickets',
-    'ai.index': '/ai',
-    'referrals.index': '/referrals',
     // make:module adds new modules above this line.
     'developer.tokens': '/developer/tokens',
     'developer.webhooks': '/developer/webhooks',
@@ -42,8 +39,6 @@ export const API_ENDPOINTS = {
     visitorPasses: '/api/v1/visitor-passes',
     visitorPassesSummary: '/api/v1/visitor-passes?per_page=5',
     gatePasses: '/api/v1/admin/gate/passes',
-    ticketsSummary: '/api/v1/tickets?per_page=4',
-    aiRunsSummary: '/api/v1/ai/runs?per_page=4',
     tokens: '/api/v1/me/tokens',
     webhooks: '/api/v1/webhooks',
 } as const;

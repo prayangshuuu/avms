@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
-use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -88,35 +87,27 @@ class ScopedTokensTest extends TestCase
             'email_verified_at' => now(),
         ]);
         $user = User::factory()->create(['email_verified_at' => now()]);
-        $other = User::factory()->create(['email_verified_at' => now()]);
 
-        $otherTicket = SupportTicket::query()->create([
-            'user_id' => $other->id,
-            'subject' => 'Private ticket',
-            'status' => 'open',
-            'priority' => 'normal',
-        ]);
+        // Token with profile:read only (does NOT imply webhooks:read)
+        $profileOnly = $user->createToken('Profile Only', ['profile:read'], now()->addDay());
+        $this->withToken($profileOnly->plainTextToken)
+            ->getJson('/api/v1/me')
+            ->assertOk();
 
-        // Token with tickets:write only (does NOT imply tickets:read!)
-        $writeOnly = $user->createToken('Write Only', ['tickets:write'], now()->addDay());
-        $this->withToken($writeOnly->plainTextToken)
-            ->postJson('/api/v1/tickets', ['subject' => 'Via bearer', 'body' => 'Hello'])
-            ->assertCreated();
-
-        $this->withToken($writeOnly->plainTextToken)
-            ->getJson('/api/v1/tickets')
+        $this->withToken($profileOnly->plainTextToken)
+            ->getJson('/api/v1/webhooks')
             ->assertForbidden()
             ->assertJsonPath('error.code', 'insufficient_scope');
 
         // last_used_at tracked
-        $this->assertNotNull($writeOnly->accessToken->fresh()->last_used_at);
+        $this->assertNotNull($profileOnly->accessToken->fresh()->last_used_at);
 
-        // tickets:read enforces ownership (404 on other's ticket)
+        // webhooks:read allows reading webhooks
         $this->app['auth']->forgetGuards();
-        $readOnly = $user->createToken('Read Only', ['tickets:read'], now()->addDay());
+        $readOnly = $user->createToken('Read Only', ['webhooks:read'], now()->addDay());
         $this->withToken($readOnly->plainTextToken)
-            ->getJson("/api/v1/tickets/{$otherTicket->id}")
-            ->assertNotFound();
+            ->getJson('/api/v1/webhooks')
+            ->assertOk();
 
         // Admin & security routes reject bearer tokens even for admin user
         $this->app['auth']->forgetGuards();
@@ -139,7 +130,7 @@ class ScopedTokensTest extends TestCase
         $this->app['auth']->forgetGuards();
         $readOnly->accessToken->delete();
         $this->withToken($readOnly->plainTextToken)
-            ->getJson('/api/v1/tickets')
+            ->getJson('/api/v1/webhooks')
             ->assertUnauthorized();
     }
 }

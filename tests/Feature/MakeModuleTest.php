@@ -97,7 +97,7 @@ class MakeModuleTest extends TestCase
             'path' => ['../Project'],
             'reserved word' => ['Class'],
             'existing model' => ['Existing'],
-            'existing route' => ['Ticket'],
+            'existing route' => ['VisitorPass'],
         ];
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AiRun;
 use App\Models\SignInEvent;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,10 +27,6 @@ class OperationsMonitor
         $counts = [
             'queue_size' => ['Jobs waiting in the queue', Queue::size()],
             'failed_jobs_per_hour' => ['Jobs failed in the last hour', $this->failedJobsSince($hourAgo->toDateTimeString())],
-            'ai_errors_per_hour' => [
-                'AI runs failed at the provider in the last hour',
-                AiRun::query()->where('error_code', 'provider_error')->where('updated_at', '>=', $hourAgo)->count(),
-            ],
             'failed_sign_ins_per_hour' => [
                 'Failed sign-ins in the last hour',
                 SignInEvent::query()->where('status', 'failed')->where('occurred_at', '>=', $hourAgo)->count(),

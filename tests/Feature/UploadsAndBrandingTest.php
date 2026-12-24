@@ -3,12 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
-use App\Models\KbDocument;
-use App\Models\KbDocumentRevision;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\RuntimeSettingsService;
-use App\Services\TicketService;
 use App\Services\UploadService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -230,23 +227,11 @@ class UploadsAndBrandingTest extends TestCase
         $kept = [
             $upload('recent', expiresIn: 60),
             $avatar = $upload('avatar', purpose: 'avatar'),
-            $attachment = $upload('attachment'),
             $logo = $upload('logo', purpose: 'branding_light'),
-            $document = $upload('document'),
         ];
 
         $user->forceFill(['avatar_upload_id' => $avatar->id])->save();
-        app(TicketService::class)->create($user, 'Subject', 'Body', 'normal', [$attachment->id]);
         app(RuntimeSettingsService::class)->set('branding_light_upload_id', $logo->id, $admin, 'Test', sudoConfirmed: true);
-        $kb = KbDocument::query()->create(['title' => 'Doc', 'visibility' => 'global', 'owner_id' => $admin->id]);
-        KbDocumentRevision::query()->create([
-            'document_id' => $kb->id,
-            'revision_number' => 1,
-            'upload_id' => $document->id,
-            'content_hash' => 'x',
-            'embedding_profile' => 'x',
-            'status' => 'pending',
-        ]);
 
         // An account waiting to be purged keeps its files.
         $user->delete();

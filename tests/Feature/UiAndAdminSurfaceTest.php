@@ -3,10 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
-use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserTotpCredential;
-use App\Services\RuntimeSettingsService;
+use App\Models\VisitorPass;
 use App\Services\TotpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -17,21 +16,9 @@ class UiAndAdminSurfaceTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Pages of a module only exist while it is on.
-        app(RuntimeSettingsService::class)->update(
-            ['gemini_api_key' => 'key', 'flag_referrals_enabled' => true, 'flag_ai_enabled' => true],
-            User::factory()->create(['role' => UserRole::Admin->value]),
-            'Test',
-        );
-    }
-
     public function test_user_workspace_inertia_pages_render_for_verified_users(): void
     {
-        $paths = ['/tickets', '/developer/tokens', '/developer/webhooks', '/referrals', '/ai', '/security/account'];
+        $paths = ['/passes', '/developer/tokens', '/developer/webhooks', '/security/account'];
 
         foreach ($paths as $path) {
             $this->get($path)->assertRedirect('/login');
@@ -85,10 +72,7 @@ class UiAndAdminSurfaceTest extends TestCase
         foreach ([
             '/admin/users',
             '/admin/audit-events',
-            '/admin/support-tickets',
-            '/admin/referral-conversions',
             '/admin/webhook-deliveries',
-            '/admin/ai-runs',
         ] as $path) {
             $this->actingAs($user)->get($path)->assertForbidden();
             $this->actingAs($admin)->get($path)->assertOk();
@@ -100,17 +84,12 @@ class UiAndAdminSurfaceTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Admin->value, 'name' => 'Grace']);
         $totp = app(TotpService::class);
         $totp->confirmEnrollment($admin, (new Google2FA)->getCurrentOtp($totp->beginEnrollment($admin)['secret']));
-        $user = User::factory()->create();
-        foreach ([['Low one', 'low', 'open'], ['Burning <b>now</b>', 'urgent', 'open'], ['Finished', 'urgent', 'closed']] as [$subject, $priority, $status]) {
-            SupportTicket::query()->create(['user_id' => $user->id, 'subject' => $subject, 'priority' => $priority, 'status' => $status]);
-        }
+        VisitorPass::factory()->count(2)->create();
 
         $this->actingAs($admin->fresh())->get('/admin')
             ->assertOk()
             ->assertSee('Welcome back, Grace')
-            ->assertSeeInOrder(['Unresolved tickets', '2', '1 high priority'])
-            ->assertSeeInOrder(['Burning <b>now</b>', 'Low one'])
-            ->assertDontSee('Finished')
+            ->assertSeeInOrder(['Expected visitors', '2'])
             ->assertSee('System health');
     }
 

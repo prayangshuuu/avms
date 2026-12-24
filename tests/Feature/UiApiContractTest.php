@@ -2,12 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\GeminiClientInterface;
-use App\Enums\UserRole;
 use App\Models\SignInEvent;
 use App\Models\User;
-use App\Services\AiPromptService;
-use App\Services\RuntimeSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,9 +19,7 @@ class UiApiContractTest extends TestCase
 
     public function test_api_accepts_ui_requests_and_returns_the_fields_the_ui_reads(): void
     {
-        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
         $user = User::factory()->create(['email_verified_at' => now()]);
-        $this->enableFeatures($admin);
 
         DB::table('sessions')->insert([
             'id' => Str::random(40),
@@ -45,6 +39,11 @@ class UiApiContractTest extends TestCase
 
         /** @var array<string, array{method: string, path: string, request: array<string, mixed>|null, status: int, response: array<mixed>|null}> $contracts */
         $contracts = json_decode((string) file_get_contents(base_path('tests/contracts/ui-api.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        // Removed modules are no longer routed.
+        foreach (['ticket_create', 'tickets_list', 'ai_runs_list', 'ai_run_create', 'referral_me', 'referral_summary'] as $removed) {
+            unset($contracts[$removed]);
+        }
 
         // Deletion signs the user out, so it has to run last.
         $deletion = $contracts['account_deletion'];
@@ -74,23 +73,5 @@ class UiApiContractTest extends TestCase
             $this->assertIsArray($actual, $name);
             $this->assertSame([], array_diff(array_keys($expected), array_keys($actual)), "{$name} is missing fields the UI reads.");
         }
-    }
-
-    private function enableFeatures(User $admin): void
-    {
-        $settings = app(RuntimeSettingsService::class);
-        $settings->set('gemini_api_key', 'test-key', $admin, 'Test', sudoConfirmed: true);
-        $settings->set('flag_ai_enabled', true, $admin, 'Test', sudoConfirmed: true);
-        $settings->set('flag_referrals_enabled', true, $admin, 'Test', sudoConfirmed: true);
-
-        $prompts = app(AiPromptService::class);
-        $prompts->publish($prompts->createDraft(
-            prompt: $prompts->upsertPrompt('support.triage', 'Triage'),
-            systemPrompt: 'Classify.',
-            responseSchema: ['type' => 'object', 'properties' => ['category' => ['type' => 'string']], 'required' => ['category']],
-        ), $admin);
-
-        $this->mock(GeminiClientInterface::class)->shouldReceive('generateStructured')
-            ->andReturn(['raw_text' => '{"category":"billing"}', 'input_tokens' => 1, 'output_tokens' => 1]);
     }
 }

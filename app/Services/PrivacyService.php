@@ -5,17 +5,12 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Jobs\GenerateUserExportJob;
 use App\Models\AccountDeletion;
-use App\Models\AiConversationMessage;
-use App\Models\AiResponseCache;
-use App\Models\AiRun;
 use App\Models\AuditEvent;
 use App\Models\LegalAcceptance;
 use App\Models\OauthIdentity;
 use App\Models\Passkey;
 use App\Models\RecoveryCode;
 use App\Models\SignInEvent;
-use App\Models\SupportMessage;
-use App\Models\SupportTicket;
 use App\Models\Upload;
 use App\Models\User;
 use App\Models\UserExport;
@@ -98,11 +93,6 @@ class PrivacyService
                 ->where('user_id', $user->id)
                 ->get(['document_version_id', 'accepted_at'])
                 ->toArray(),
-            'tickets' => SupportTicket::query()
-                ->where('user_id', $user->id)
-                ->with(['messages' => fn ($q) => $q->where('is_internal', false)->select(['id', 'ticket_id', 'body', 'created_at'])])
-                ->get(['id', 'subject', 'status', 'priority', 'created_at'])
-                ->toArray(),
             'notifications' => UserNotification::query()
                 ->where('user_id', $user->id)
                 ->get(['id', 'type', 'title', 'body', 'read_at', 'created_at'])
@@ -110,10 +100,6 @@ class PrivacyService
             'webhooks' => WebhookEndpoint::query()
                 ->where('user_id', $user->id)
                 ->get(['id', 'url', 'subscribed_events', 'enabled', 'created_at'])
-                ->toArray(),
-            'ai_runs' => AiRun::query()
-                ->where('user_id', $user->id)
-                ->get(['id', 'prompt_id', 'status', 'input_text', 'result', 'model', 'created_at'])
                 ->toArray(),
         ];
 
@@ -165,8 +151,6 @@ class PrivacyService
                 ->where('user_id', $locked->id)
                 ->whereIn('status', ['pending', 'delivering'])
                 ->update(['status' => 'cancelled']);
-
-            AiResponseCache::query()->where('user_id', $locked->id)->delete();
 
             $deletion = AccountDeletion::query()->updateOrCreate(
                 ['user_id' => $locked->id],
@@ -262,18 +246,6 @@ class PrivacyService
                 ->update(['actor_ref' => 'redacted-user:'.$user->id]);
 
             // Purge/anonymize secondary PII tables
-            AiConversationMessage::query()->where('user_id', $user->id)->delete();
-            AiRun::query()->where('user_id', $user->id)->update([
-                'input_text' => '[redacted]',
-                'result' => null,
-                'conversation_id' => null,
-            ]);
-            SupportTicket::query()->where('user_id', $user->id)->update([
-                'subject' => '[deleted]',
-            ]);
-            SupportMessage::query()->where('sender_id', $user->id)->update([
-                'body' => '[deleted]',
-            ]);
             SignInEvent::query()->where('user_id', $user->id)->update([
                 'ip_address' => null,
                 'device' => null,

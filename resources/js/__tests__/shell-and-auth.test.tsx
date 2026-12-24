@@ -96,9 +96,10 @@ test('admins are not offered pages that would return 403', () => {
     expect(urls).not.toContain('/tickets');
 });
 
-test('modules that are off are left out of the menu', () => {
-    const urls = mainNavItems(false, (module) => module === 'tickets').map((item) => item.url);
-    expect(urls).toContain('/tickets');
+test('removed modules are not in the menu', () => {
+    const urls = mainNavItems(false, () => false).map((item) => item.url);
+    expect(urls).toContain('/passes');
+    expect(urls).not.toContain('/tickets');
     expect(urls).not.toContain('/ai');
     expect(urls).not.toContain('/referrals');
 });

@@ -1,10 +1,8 @@
 import { SudoDialog } from '@/components/sudo-dialog';
 import { ToastProvider } from '@/components/toaster';
-import AiRunsPage from '@/pages/ai/index';
 import TokensPage from '@/pages/developer/tokens';
 import WebhooksPage from '@/pages/developer/webhooks';
-import TicketsPage from '@/pages/tickets/index';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -29,7 +27,6 @@ const fail = (status: number, code: string, message = 'Failed.', details = {}) =
     new Response(JSON.stringify({ error: { code, message, details } }), { status });
 
 const token = { id: '3', name: 'CI token', abilities: ['profile:read'], expires_at: null, last_used_at: null };
-const ticket = { id: '9', subject: 'Broken invoice', status: 'open', priority: 'normal', last_reply_at: null };
 
 beforeEach(() => {
     routes = {};
@@ -58,7 +55,7 @@ test('a failed load shows an error with a retry, not an empty list', async () =>
 
 test('a dropped connection is reported', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-    render(<TicketsPage />);
+    render(<WebhooksPage />);
     expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server');
 });
 
@@ -174,82 +171,6 @@ test('revoking a token needs confirmation', async () => {
 
     expect(await screen.findByText('No API tokens yet.')).toBeTruthy();
     expect(screen.getByText('Token "CI token" revoked.')).toBeTruthy();
-});
-
-test('lists longer than one page can be paged through', async () => {
-    routes['GET /api/v1/tickets'] = () => ok([ticket], { current_page: 1, per_page: 20, total: 21 });
-    routes['GET /api/v1/tickets?page=2'] = () => ok([{ ...ticket, id: '1', subject: 'Oldest' }], { current_page: 2, per_page: 20, total: 21 });
-    render(<TicketsPage />);
-
-    expect(await screen.findByText('Broken invoice')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Oldest')).toBeTruthy();
-    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
-});
-
-test('a ticket thread labels who wrote each message and reports a failed reply', async () => {
-    routes['GET /api/v1/tickets'] = () => ok([ticket]);
-    routes['GET /api/v1/tickets/9/messages'] = () =>
-        ok([
-            { id: '1', sender_id: '1', body: 'It fails.', created_at: null },
-            { id: '2', sender_id: '5', body: 'Looking now.', created_at: null },
-        ]);
-    routes['POST /api/v1/tickets/9/messages'] = () => fail(409, 'ticket_closed', 'Closed tickets cannot receive new replies.');
-    render(<TicketsPage />);
-
-    fireEvent.click(await screen.findByRole('button', { name: /Broken invoice/ }));
-    expect((await screen.findByText('It fails.')).parentElement?.textContent).toContain('You');
-    expect(screen.getByText('Looking now.').parentElement?.textContent).toContain('Support');
-
-    fireEvent.change(screen.getByLabelText('Your reply'), { target: { value: 'Thanks' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
-    expect(await screen.findByText('Closed tickets cannot receive new replies.')).toBeTruthy();
-    expect((screen.getByLabelText('Your reply') as HTMLTextAreaElement).value).toBe('Thanks');
-});
-
-test('active AI runs refresh until they finish', async () => {
-    vi.useFakeTimers();
-    let status = 'running';
-    routes['GET /api/v1/ai/runs'] = () => ok([{ id: '7', model: 'gemini-test', status, cache_hit: false, result: null, error_code: null }]);
-    render(<AiRunsPage prompts={[{ key: 'support.triage', name: 'Support triage' }]} />);
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(screen.getByText('Running')).toBeTruthy();
-
-    status = 'succeeded';
-    await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText('Succeeded')).toBeTruthy();
-
-    const calls = fetchMock.mock.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(fetchMock.mock.calls.length).toBe(calls);
-});
-
-test('resubmitting the same AI input reuses its idempotency key', async () => {
-    const keys: (string | null)[] = [];
-    routes['GET /api/v1/ai/runs'] = () => ok([]);
-    routes['POST /api/v1/ai/runs'] = (init) => {
-        keys.push(new Headers(init.headers).get('Idempotency-Key'));
-        if (keys.length === 1) throw new TypeError('Failed to fetch');
-        return ok({ id: '7' });
-    };
-    fetchMock.mockImplementation(async (input: string, init: RequestInit = {}) => routes[`${init.method ?? 'GET'} ${input}`](init));
-    render(<AiRunsPage prompts={[{ key: 'support.triage', name: 'Support triage' }]} />);
-
-    const input = screen.getByLabelText('Input');
-    const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Submit run' }));
-    fireEvent.change(input, { target: { value: 'Hello' } });
-    submit();
-    await screen.findByRole('alert');
-    submit();
-    await waitFor(() => expect((input as HTMLTextAreaElement).value).toBe(''));
-    fireEvent.change(input, { target: { value: 'Hello' } });
-    submit();
-    await waitFor(() => expect(keys).toHaveLength(3));
-
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).not.toBe(keys[0]);
 });
 
 test('an account with only a passkey confirms its identity with that passkey', async () => {

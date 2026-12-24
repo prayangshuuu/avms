@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Services\SudoService;
@@ -132,11 +131,10 @@ class ApiV1ContractTest extends TestCase
     {
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
-        $ticket = SupportTicket::query()->create(['user_id' => $owner->id, 'subject' => 'Private', 'status' => 'open', 'priority' => 'normal']);
         $endpoint = WebhookEndpoint::query()->create([
             'user_id' => $owner->id,
             'url' => 'https://hooks.example.com/hook',
-            'subscribed_events' => ['ticket.created'],
+            'subscribed_events' => ['visitor_pass.created'],
             'signing_secret_ciphertext' => 'x',
             'enabled' => true,
         ]);
@@ -144,13 +142,11 @@ class ApiV1ContractTest extends TestCase
         $this->mock(SudoService::class)->shouldReceive('isActive')->andReturn(true);
 
         // The bodies are invalid on purpose: a 422 would reveal that the record exists.
-        $this->getJson("/api/v1/tickets/{$ticket->id}")->assertNotFound()->assertJsonPath('error.code', 'not_found');
-        $this->postJson("/api/v1/tickets/{$ticket->id}/messages", [])->assertNotFound()->assertJsonPath('error.code', 'not_found');
         $this->patchJson("/api/v1/webhooks/{$endpoint->id}", ['enabled' => 'maybe'])->assertNotFound()->assertJsonPath('error.code', 'not_found');
         $this->deleteJson("/api/v1/webhooks/{$endpoint->id}")->assertNotFound();
 
-        $missing = $this->getJson('/api/v1/tickets/999999')->json('error');
-        $foreign = $this->getJson("/api/v1/tickets/{$ticket->id}")->json('error');
+        $missing = $this->patchJson('/api/v1/webhooks/999999', ['enabled' => 'maybe'])->json('error');
+        $foreign = $this->patchJson("/api/v1/webhooks/{$endpoint->id}", ['enabled' => 'maybe'])->json('error');
         unset($missing['request_id'], $foreign['request_id']);
         $this->assertSame($missing, $foreign);
     }

@@ -2,9 +2,9 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\AiRun;
-use App\Models\SupportTicket;
+use App\Enums\VisitorPassStatus;
 use App\Models\User;
+use App\Models\VisitorPass;
 use App\Models\WebhookDelivery;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -19,18 +19,18 @@ class AdminStatsOverview extends StatsOverviewWidget
                 ->description('Registered accounts')
                 ->descriptionIcon(Heroicon::OutlinedUsers)
                 ->color('primary'),
-            Stat::make('Open Tickets', (string) SupportTicket::query()->where('status', 'open')->count())
-                ->description('Awaiting response')
-                ->descriptionIcon(Heroicon::OutlinedLifebuoy)
+            Stat::make('Expected Visitors', (string) VisitorPass::query()->where('status', VisitorPassStatus::Expected->value)->count())
+                ->description('Awaiting check-in')
+                ->descriptionIcon(Heroicon::OutlinedQrCode)
                 ->color('warning'),
-            Stat::make('AI Runs', (string) AiRun::query()->count())
-                ->description('Total executions')
-                ->descriptionIcon(Heroicon::OutlinedSparkles)
-                ->color('info'),
+            Stat::make('Checked In Now', (string) VisitorPass::query()->where('status', VisitorPassStatus::CheckedIn->value)->count())
+                ->description('Currently on site')
+                ->descriptionIcon(Heroicon::OutlinedShieldCheck)
+                ->color('success'),
             Stat::make('Webhook Deliveries', (string) WebhookDelivery::query()->count())
                 ->description('Dispatched events')
                 ->descriptionIcon(Heroicon::OutlinedPaperAirplane)
-                ->color('success'),
+                ->color('info'),
         ];
     }
 }

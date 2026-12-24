@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Contracts\MalwareScanner;
-use App\Enums\Module;
 use App\Jobs\ScanUploadJob;
 use App\Models\Upload;
 use App\Models\User;
@@ -62,10 +61,6 @@ class UploadService
         $spec = self::PURPOSES[$purpose];
         if ($spec['admin_only'] && ! $owner->isAdmin()) {
             throw new ApiException(403, 'forbidden', 'Admin role is required for this upload purpose.');
-        }
-
-        if ($purpose === 'ticket' && ! Module::Tickets->isOn()) {
-            throw new ApiException(403, 'feature_disabled', 'Support tickets are currently disabled.');
         }
 
         $rawBytes = $file->get();
@@ -227,9 +222,7 @@ class UploadService
             ->whereIn('status', ['pending', 'quarantined', 'ready', 'deleting'])
             ->where('expires_at', '<', now())
             ->whereNotIn('id', $branding)
-            ->whereNotExists(fn (QueryBuilder $q) => $q->from('users')->whereColumn('users.avatar_upload_id', 'uploads.id'))
-            ->whereNotExists(fn (QueryBuilder $q) => $q->from('support_message_uploads')->whereColumn('support_message_uploads.upload_id', 'uploads.id'))
-            ->whereNotExists(fn (QueryBuilder $q) => $q->from('kb_document_revisions')->whereColumn('kb_document_revisions.upload_id', 'uploads.id'));
+            ->whereNotExists(fn (QueryBuilder $q) => $q->from('users')->whereColumn('users.avatar_upload_id', 'uploads.id'));
     }
 
     private function detectMime(string $bytes): string

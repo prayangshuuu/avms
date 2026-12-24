@@ -1,11 +1,8 @@
-import AiRunsPage from '@/pages/ai/index';
 import TokensPage from '@/pages/developer/tokens';
 import WebhooksPage from '@/pages/developer/webhooks';
-import ReferralsPage from '@/pages/referrals/index';
 import AccountSecurityPage from '@/pages/security/account';
 import PasswordPage from '@/pages/settings/password';
 import ProfilePage from '@/pages/settings/profile';
-import TicketsPage from '@/pages/tickets/index';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -69,14 +66,6 @@ function submitFormOf(label: string | RegExp) {
     fireEvent.submit(form);
 }
 
-test('AI page submits the payload the API accepts', async () => {
-    render(<AiRunsPage prompts={[{ key: contracts.ai_run_create.request.prompt_key, name: 'Support triage' }]} />);
-    fill('Prompt', contracts.ai_run_create.request.prompt_key);
-    fill('Input', contracts.ai_run_create.request.input);
-    submitFormOf('Input');
-    expect(await sentBody(contracts.ai_run_create)).toEqual(contracts.ai_run_create.request);
-});
-
 test('token page sends an expiry date and reveals the new token', async () => {
     const { container } = render(<TokensPage />);
     const name = container.querySelector('form input');
@@ -115,25 +104,6 @@ test('webhook page submits the payload the API accepts and reveals the secret', 
     const body = await sentBody(contracts.webhook_create);
     expect(Object.keys(body).sort()).toEqual(Object.keys(contracts.webhook_create.request).sort());
     expect(await screen.findByText(contracts.webhook_create.response.signing_secret)).toBeTruthy();
-});
-
-test('ticket page submits the payload the API accepts', async () => {
-    const { container } = render(<TicketsPage />);
-    const form = container.querySelector('form');
-    const subject = form?.querySelector('input');
-    const message = form?.querySelector('textarea');
-    if (!form || !subject || !message) throw new Error('ticket form not found');
-    fireEvent.change(subject, { target: { value: contracts.ticket_create.request.subject } });
-    fireEvent.change(message, { target: { value: contracts.ticket_create.request.body } });
-    fireEvent.submit(form);
-    expect(await sentBody(contracts.ticket_create)).toEqual(contracts.ticket_create.request);
-});
-
-test('referral page shows the link and counters returned by the API', async () => {
-    const { container } = render(<ReferralsPage />);
-    expect(await screen.findByText(contracts.referral_summary.response.url)).toBeTruthy();
-    expect(container.textContent).toMatch(/Clicks:\s*12/);
-    expect(container.textContent).toMatch(/Sign-ups:\s*4/);
 });
 
 test('profile page submits the name and email payloads the API accepts', async () => {

@@ -1,10 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
-use App\Http\Controllers\Api\V1\AdminReferralController;
-use App\Http\Controllers\Api\V1\AdminTicketController;
 use App\Http\Controllers\Api\V1\AdminUserController;
-use App\Http\Controllers\Api\V1\AiRunController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\FaqController;
 use App\Http\Controllers\Api\V1\GateController;
@@ -14,16 +11,13 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasskeyController as ApiPasskeyController;
 use App\Http\Controllers\Api\V1\PrivacyController;
 use App\Http\Controllers\Api\V1\ProfileController;
-use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SessionController;
-use App\Http\Controllers\Api\V1\TicketController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VisitorPassController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use App\Http\Middleware\EnsureCurrentAuthRevision;
 use App\Http\Middleware\EnsureLegalAccepted;
-use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RejectAmbiguousAuthentication;
 use App\Http\Middleware\RequireAbilityOrSession;
@@ -50,27 +44,6 @@ Route::prefix('v1')
                 ->name('api.v1.me');
 
             Route::middleware(EnsureLegalAccepted::class)->group(function (): void {
-                Route::middleware(EnsureModuleEnabled::class.':tickets')->group(function (): void {
-                    Route::get('/tickets', [TicketController::class, 'index'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:read')
-                        ->name('api.v1.tickets.index');
-                    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:read')
-                        ->name('api.v1.tickets.show');
-                    Route::get('/tickets/{ticket}/messages', [TicketController::class, 'messages'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:read')
-                        ->name('api.v1.tickets.messages.index');
-                    Route::post('/tickets', [TicketController::class, 'store'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:write')
-                        ->name('api.v1.tickets.store');
-                    Route::post('/tickets/{ticket}/messages', [TicketController::class, 'storeMessage'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:write')
-                        ->name('api.v1.tickets.messages.store');
-                    Route::post('/tickets/{ticket}/close', [TicketController::class, 'close'])
-                        ->middleware(RequireAbilityOrSession::class.':tickets:write')
-                        ->name('api.v1.tickets.close');
-                });
-
                 Route::get('/webhooks', [WebhookController::class, 'index'])
                     ->middleware(RequireAbilityOrSession::class.':webhooks:read')
                     ->name('api.v1.webhooks.index');
@@ -80,18 +53,6 @@ Route::prefix('v1')
                 Route::get('/webhooks/{endpoint}/deliveries/{delivery}', [WebhookController::class, 'showDelivery'])
                     ->middleware(RequireAbilityOrSession::class.':webhooks:read')
                     ->name('api.v1.webhooks.deliveries.show');
-
-                Route::middleware(EnsureModuleEnabled::class.':ai')->group(function (): void {
-                    Route::get('/ai/runs', [AiRunController::class, 'index'])
-                        ->middleware(RequireAbilityOrSession::class.':ai:read')
-                        ->name('api.v1.ai.runs.index');
-                    Route::get('/ai/runs/{run}', [AiRunController::class, 'show'])
-                        ->middleware(RequireAbilityOrSession::class.':ai:read')
-                        ->name('api.v1.ai.runs.show');
-                    Route::post('/ai/runs', [AiRunController::class, 'store'])
-                        ->middleware(RequireAbilityOrSession::class.':ai:run')
-                        ->name('api.v1.ai.runs.store');
-                });
             });
 
             Route::middleware([RequireFirstPartySession::class, EnsureCurrentAuthRevision::class])->group(function (): void {
@@ -117,12 +78,6 @@ Route::prefix('v1')
                     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read-all');
                     Route::get('/me/notification-preferences', [NotificationController::class, 'preferences'])->name('api.v1.me.notification-preferences.index');
                     Route::patch('/me/notification-preferences', [NotificationController::class, 'updatePreferences'])->name('api.v1.me.notification-preferences.update');
-
-                    Route::middleware(EnsureModuleEnabled::class.':referrals')->group(function (): void {
-                        Route::get('/referrals/me', [ReferralController::class, 'me'])->name('api.v1.referrals.me');
-                        Route::get('/referrals/invites', [ReferralController::class, 'invites'])->name('api.v1.referrals.invites.index');
-                        Route::post('/referrals/invites', [ReferralController::class, 'sendInvite'])->name('api.v1.referrals.invites.store');
-                    });
 
                     // make:module adds new modules above this line.
 
@@ -153,9 +108,6 @@ Route::prefix('v1')
                         ->group(function (): void {
                             Route::get('/users', [AdminUserController::class, 'index'])->name('api.v1.admin.users.index');
                             Route::get('/audit-events', [AdminUserController::class, 'auditEvents'])->name('api.v1.admin.audit-events.index');
-                            Route::get('/tickets', [AdminTicketController::class, 'index'])->middleware(EnsureModuleEnabled::class.':tickets')->name('api.v1.admin.tickets.index');
-                            Route::patch('/tickets/{ticket}', [AdminTicketController::class, 'update'])->middleware(EnsureModuleEnabled::class.':tickets')->name('api.v1.admin.tickets.update');
-                            Route::get('/referrals/leaderboard', [AdminReferralController::class, 'leaderboard'])->middleware(EnsureModuleEnabled::class.':referrals')->name('api.v1.admin.referrals.leaderboard');
                             Route::get('/gate/passes', [GateController::class, 'index'])->name('api.v1.admin.gate.passes.index');
                             Route::post('/gate/lookup', [GateController::class, 'lookup'])->name('api.v1.admin.gate.lookup');
                             Route::post('/gate/passes/{visitorPass}/check-in', [GateController::class, 'checkIn'])->name('api.v1.admin.gate.passes.check-in');
@@ -163,7 +115,6 @@ Route::prefix('v1')
 
                             Route::middleware(RequireSudo::class)->group(function (): void {
                                 Route::post('/users/{user}/actions', [AdminUserController::class, 'action'])->name('api.v1.admin.users.actions');
-                                Route::post('/referrals/{conversion}/review', [AdminReferralController::class, 'review'])->middleware(EnsureModuleEnabled::class.':referrals')->name('api.v1.admin.referrals.review');
                             });
                         });
                 });

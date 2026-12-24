@@ -2,14 +2,11 @@
 
 namespace App\Providers;
 
-use App\Contracts\GeminiClientInterface;
 use App\Contracts\MalwareScanner;
 use App\Enums\Module;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Models\User;
 use App\Services\ClamAvScanner;
-use App\Services\GeminiHttpClient;
-use App\Services\ReferralService;
 use App\Services\RuntimeSettingsService;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -17,8 +14,6 @@ use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\Generator\Types\ObjectType;
 use Dedoc\Scramble\Support\Generator\Types\StringType;
-use Illuminate\Auth\Events\Registered;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
@@ -41,7 +36,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Scramble::ignoreDefaultRoutes();
         $this->app->singleton(RuntimeSettingsService::class);
-        $this->app->bind(GeminiClientInterface::class, GeminiHttpClient::class);
         $this->app->bind(MalwareScanner::class, fn (): ClamAvScanner => new ClamAvScanner(
             (string) config('avms.malware_scan.host'),
             (int) config('avms.malware_scan.port'),
@@ -61,25 +55,6 @@ class AppServiceProvider extends ServiceProvider
 
         Queue::before(function (): void {
             app(RuntimeSettingsService::class)->refreshIfStale();
-        });
-
-        Event::listen(Registered::class, function (Registered $event): void {
-            if ($event->user instanceof User) {
-                $req = request();
-                $code = $req->cookie(ReferralService::CODE_COOKIE);
-                $inviteToken = $req->cookie(ReferralService::INVITE_COOKIE);
-                app(ReferralService::class)->attributeSignup(
-                    referredUser: $event->user,
-                    code: is_string($code) ? $code : null,
-                    inviteToken: is_string($inviteToken) ? $inviteToken : null,
-                );
-            }
-        });
-
-        Event::listen(Verified::class, function (Verified $event): void {
-            if ($event->user instanceof User) {
-                app(ReferralService::class)->qualifyIfEligible($event->user);
-            }
         });
 
         RateLimiter::for('api', function (Request $request): Limit {

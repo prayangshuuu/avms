@@ -4,12 +4,8 @@ use App\Jobs\CleanupExpiredUploadsJob;
 use App\Jobs\PurgeDeletedAccountJob;
 use App\Jobs\RecordWorkerHeartbeatJob;
 use App\Models\AccountDeletion;
-use App\Services\AiRunService;
 use App\Services\WebhookService;
 use Illuminate\Support\Facades\Schedule;
-
-Schedule::call(fn (AiRunService $aiRuns): int => $aiRuns->failStale())
-    ->name('ai:fail-stale-runs')->everyMinute()->onOneServer()->withoutOverlapping(10);
 
 Schedule::call(fn (WebhookService $webhooks): int => $webhooks->recoverStale())
     ->name('webhooks:recover-stale')->everyMinute()->onOneServer()->withoutOverlapping(10);

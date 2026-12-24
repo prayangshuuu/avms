@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\AccountDeletion;
 use App\Models\AuditEvent;
-use App\Models\SupportMessage;
-use App\Models\SupportTicket;
 use App\Models\Upload;
 use App\Models\User;
 use App\Models\UserExport;
@@ -32,25 +30,6 @@ class PrivacyExportAndDeletionTest extends TestCase
             'password' => Hash::make('Secret!234'),
         ]);
         $other = User::factory()->create(['email_verified_at' => now()]);
-
-        $ticket = SupportTicket::query()->create([
-            'user_id' => $user->id,
-            'subject' => 'Exportable ticket',
-            'status' => 'open',
-            'priority' => 'normal',
-        ]);
-        SupportMessage::query()->create([
-            'ticket_id' => $ticket->id,
-            'sender_id' => $user->id,
-            'body' => 'Public message',
-            'is_internal' => false,
-        ]);
-        SupportMessage::query()->create([
-            'ticket_id' => $ticket->id,
-            'sender_id' => $user->id,
-            'body' => 'SECRET INTERNAL NOTE',
-            'is_internal' => true,
-        ]);
 
         // Requires sudo
         $this->actingAs($user)
@@ -97,8 +76,7 @@ class PrivacyExportAndDeletionTest extends TestCase
             ->assertOk();
 
         $content = $dl->streamedContent();
-        $this->assertStringContainsString('Exportable ticket', $content);
-        $this->assertStringNotContainsString('SECRET INTERNAL NOTE', $content);
+        $this->assertStringContainsString($user->email, $content);
         $this->assertStringNotContainsString('Secret!234', $content);
 
         // Expired export returns 404

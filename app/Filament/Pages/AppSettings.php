@@ -81,36 +81,6 @@ class AppSettings extends Page
         return $this->switch('registrations', 'New sign-ups', 'flag_registrations_enabled', 'While off, the sign-up page is closed and nobody can create an account. Existing users are not affected.');
     }
 
-    public function ticketsAction(): Action
-    {
-        return $this->switch('tickets', 'Support tickets', 'flag_tickets_enabled', 'While off, tickets disappear for users and admins, and nobody can read or answer them. Nothing is deleted.');
-    }
-
-    public function referralsAction(): Action
-    {
-        return $this->switch('referrals', 'Referrals', 'flag_referrals_enabled', 'While off, referrals disappear for users and admins, and referral links stop working. Nothing is deleted.');
-    }
-
-    public function aiAction(): Action
-    {
-        return $this->action('ai', 'AI', 'Uses your Google Gemini account, which may charge you. While off, AI disappears for users and admins, and queued runs stop. Nothing is deleted.', [
-            $this->switchField('flag_ai_enabled'),
-            TextInput::make('api_key')
-                ->label('Gemini API key')
-                ->password()
-                ->maxLength(255)
-                ->autocomplete('new-password')
-                ->helperText(fn (): string => $this->text('gemini_api_key') !== '' ? 'One is saved. Leave empty to keep it.' : 'Stored encrypted and never shown again.'),
-        ], function (User $admin, array $data): void {
-            $key = trim((string) $data['api_key']);
-
-            $this->settings()->update([
-                ...($key === '' ? [] : ['gemini_api_key' => $key]),
-                'flag_ai_enabled' => (bool) $data['enabled'],
-            ], $admin, (string) $data['reason']);
-        });
-    }
-
     public function maintenanceAction(): Action
     {
         return $this->switch('maintenance', 'Maintenance mode', 'flag_maintenance_mode', 'While on, everyone sees a maintenance page and the API stops answering. Admins can still sign in and use this panel.')
@@ -129,9 +99,6 @@ class AppSettings extends Page
                 ['name' => 'Branding', 'help' => 'Name, tagline, colors, logo and browser icon.', 'value' => $this->text('branding_name'), 'action' => 'branding'],
                 ['name' => 'Announcement', 'help' => 'A message at the top of every page.', 'on' => $this->text('announcement_message') !== '', 'action' => 'announcement'],
                 ['name' => 'New sign-ups', 'help' => 'Let people create an account.', 'on' => $on('flag_registrations_enabled'), 'action' => 'registrations'],
-                ['name' => 'Support tickets', 'help' => 'Let users open tickets.', 'on' => $on('flag_tickets_enabled'), 'action' => 'tickets'],
-                ['name' => 'Referrals', 'help' => 'Let users invite others and earn rewards.', 'on' => $on('flag_referrals_enabled'), 'action' => 'referrals'],
-                ['name' => 'AI', 'help' => 'Let users run AI requests. Needs a Google Gemini API key.', 'on' => $on('flag_ai_enabled'), 'action' => 'ai'],
                 ['name' => 'Maintenance mode', 'help' => 'Close the app to everyone except admins.', 'on' => $on('flag_maintenance_mode'), 'color' => 'danger', 'action' => 'maintenance'],
             ],
         ];

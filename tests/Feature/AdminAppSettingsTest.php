@@ -54,25 +54,12 @@ class AdminAppSettingsTest extends TestCase
     {
         $this->get('/admin/app-settings')->assertOk()->assertSee('Maintenance mode');
 
-        foreach (['registrations' => false, 'tickets' => false, 'referrals' => true, 'maintenance' => true] as $name => $value) {
+        foreach (['registrations' => false, 'maintenance' => true] as $name => $value) {
             $flag = $name === 'maintenance' ? 'flag_maintenance_mode' : "flag_{$name}_enabled";
             $this->save($name, ['enabled' => $value]);
             $this->assertSame($value, $this->settings->flag($flag));
             $this->assertDatabaseHas('audit_events', ['action' => 'settings.updated', 'subject_id' => $flag, 'actor_id' => $this->admin->id, 'reason' => 'Test']);
         }
-    }
-
-    public function test_ai_needs_a_key_and_keeps_the_saved_one(): void
-    {
-        $this->save('ai', ['enabled' => true, 'api_key' => '']);
-        $this->assertFalse($this->settings->flag('flag_ai_enabled'));
-
-        $this->save('ai', ['enabled' => true, 'api_key' => 'gemini-test-key']);
-        $this->assertTrue($this->settings->flag('flag_ai_enabled'));
-
-        $this->save('ai', ['enabled' => false, 'api_key' => '']);
-        $this->assertFalse($this->settings->flag('flag_ai_enabled'));
-        $this->assertSame('gemini-test-key', $this->settings->get('gemini_api_key'));
     }
 
     public function test_announcement_can_be_set_and_removed(): void
@@ -104,7 +91,7 @@ class AdminAppSettingsTest extends TestCase
         $this->save('maintenance', ['enabled' => true]);
 
         $this->get('/faq')->assertStatus(503)->assertSee('down for maintenance');
-        $this->postJson('/api/v1/tickets')->assertStatus(503);
+        $this->postJson('/api/v1/visitor-passes')->assertStatus(503);
 
         $livewire = collect(app('router')->getRoutes())->first(fn ($route) => str_starts_with($route->uri(), 'livewire') && str_ends_with($route->uri(), '/update'));
         $this->assertNotNull($livewire);
