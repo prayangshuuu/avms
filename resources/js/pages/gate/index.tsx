@@ -12,7 +12,7 @@ import { toast } from '@/lib/toast';
 import { type VisitorPassItem } from '@/pages/dashboard';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { CheckCircle2, LogIn, LogOut, Search, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Clock, LogIn, LogOut, Search, ShieldCheck, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Gate Check-In', href: appRoute('gate.index') }];
@@ -37,6 +37,9 @@ export default function GateIndex() {
     const queryString = params.toString();
     const listUrl = queryString ? `${API_ENDPOINTS.gatePasses}?${queryString}` : API_ENDPOINTS.gatePasses;
     const passesRes = useApiResource<VisitorPassItem[]>(listUrl);
+    const passes = passesRes.data ?? [];
+    const expectedCount = passes.filter((p) => p.status === 'expected').length;
+    const checkedInCount = passes.filter((p) => p.status === 'checked_in').length;
 
     async function handleLookup(e: FormEvent) {
         e.preventDefault();
@@ -94,6 +97,23 @@ export default function GateIndex() {
                         Gate Check-In Desk
                     </h1>
                     <p className="text-muted-foreground text-sm">Verify visitor entry codes and log arrivals and departures.</p>
+                </div>
+
+                <div className="border-border bg-card grid grid-cols-2 divide-x rounded-xl border">
+                    <div className="flex flex-col gap-1 p-4">
+                        <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
+                            Expected
+                            <Clock className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-2xl font-semibold tabular-nums">{expectedCount}</span>
+                    </div>
+                    <div className="flex flex-col gap-1 p-4">
+                        <span className="text-muted-foreground flex items-center justify-between text-xs font-medium">
+                            Checked In Now
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        </span>
+                        <span className="text-2xl font-semibold tabular-nums">{checkedInCount}</span>
+                    </div>
                 </div>
 
                 <div className="border-border bg-card space-y-4 rounded-xl border p-5">

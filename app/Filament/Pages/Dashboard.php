@@ -41,6 +41,12 @@ class Dashboard extends BaseDashboard
             'newUsers' => User::query()->where('created_at', '>=', now()->subWeek())->count(),
             'expectedPasses' => VisitorPass::query()->where('status', VisitorPassStatus::Expected->value)->count(),
             'checkedInPasses' => VisitorPass::query()->where('status', VisitorPassStatus::CheckedIn->value)->count(),
+            'activePasses' => VisitorPass::query()
+                ->whereIn('status', [VisitorPassStatus::Expected->value, VisitorPassStatus::CheckedIn->value])
+                ->orderByRaw("CASE status WHEN 'checked_in' THEN 0 ELSE 1 END")
+                ->orderBy('valid_from')
+                ->limit(5)
+                ->get(),
             'deliveries' => WebhookDelivery::query()->where('created_at', '>=', $dayAgo)->count(),
             'failedDeliveries' => WebhookDelivery::query()->where('created_at', '>=', $dayAgo)->where('status', 'failed')->count(),
             'activity' => AuditEvent::query()->with('actor:id,name')->latest('occurred_at')->latest('id')->limit(6)->get(),

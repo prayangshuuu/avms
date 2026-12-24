@@ -36,6 +36,24 @@
         <div class="vk-stack">
             <section class="vk-card">
                 <header>
+                    <h2>Visitors at the gate</h2>
+                    <a href="{{ route('gate.index') }}">Open Gate Desk</a>
+                </header>
+                @forelse ($activePasses as $pass)
+                    <a href="{{ route('gate.index') }}" class="vk-row">
+                        <span class="vk-row-text">
+                            <strong>{{ $pass->visitor_name }} · {{ $pass->entry_code }}</strong>
+                            <small>Unit {{ $pass->unit_number }} · {{ $label($pass->purpose->value) }} · valid until {{ $pass->valid_until->diffForHumans() }}</small>
+                        </span>
+                        <x-filament::badge :color="$pass->status->value === 'checked_in' ? 'success' : 'warning'">{{ $label($pass->status->value) }}</x-filament::badge>
+                    </a>
+                @empty
+                    <p class="vk-empty">No expected or checked-in visitors right now.</p>
+                @endforelse
+            </section>
+
+            <section class="vk-card">
+                <header>
                     <h2>Recent activity</h2>
                     <a href="{{ AuditEventResource::getUrl() }}">View audit log</a>
                 </header>
