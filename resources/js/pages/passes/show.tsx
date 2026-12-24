@@ -73,7 +73,7 @@ export default function PublicVisitorPassShow({ pass }: PublicPassProps) {
                                 <Building2 className="h-4 w-4 shrink-0" />
                                 <span className="truncate">{appName} Pass</span>
                             </div>
-                            <VisitorPassStatusBadge status={pass.status} label={cfg.label} />
+                            <VisitorPassStatusBadge status={pass.status} label={cfg.label} darkSurface />
                         </div>
                         <h1 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-balance">{pass.visitor_name}</h1>
                         <p className="mt-1 text-sm text-slate-300">

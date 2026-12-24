@@ -87,4 +87,37 @@ class VisitorPassServiceTest extends TestCase
 
         $service->checkIn($staff, $pass);
     }
+
+    public function test_invalid_state_transitions_throw_api_exception(): void
+    {
+        $resident = User::factory()->create(['role' => UserRole::User->value]);
+        $staff = User::factory()->create(['role' => UserRole::Admin->value]);
+        $service = app(VisitorPassService::class);
+
+        $checkedIn = VisitorPass::factory()->for($resident, 'resident')->checkedIn($staff)->create();
+        $this->assertSame($staff->id, $checkedIn->checkedInBy?->id);
+
+        try {
+            $service->cancel($resident, $checkedIn);
+            $this->fail('Expected ApiException when cancelling checked-in pass.');
+        } catch (ApiException $e) {
+            $this->assertSame(422, $e->statusCode);
+        }
+
+        $cancelled = VisitorPass::factory()->for($resident, 'resident')->cancelled()->create();
+        try {
+            $service->checkIn($staff, $cancelled);
+            $this->fail('Expected ApiException when checking in cancelled pass.');
+        } catch (ApiException $e) {
+            $this->assertSame(422, $e->statusCode);
+        }
+
+        $expected = VisitorPass::factory()->for($resident, 'resident')->create();
+        try {
+            $service->checkOut($staff, $expected);
+            $this->fail('Expected ApiException when checking out expected pass.');
+        } catch (ApiException $e) {
+            $this->assertSame(422, $e->statusCode);
+        }
+    }
 }

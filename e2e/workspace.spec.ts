@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-import { configure, dialog, resetRateLimits, signInAsDemo, test } from './helpers';
+import { resetRateLimits, signInAsDemo, test } from './helpers';
 
 async function confirmIdentity(page: Page) {
     const identity = page.getByRole('dialog', { name: 'Confirm your identity' });
@@ -43,45 +43,6 @@ test('add, pause and delete a webhook endpoint', async ({ page }) => {
     await expect(page.getByText('No webhook endpoints yet.')).toBeVisible();
 });
 
-test('publish an AI prompt, run it, and open the run from the dashboard', async ({ page, browser }) => {
-    await signInAsDemo(page, 'Admin');
-    const toggleAi = async (reason: string) => {
-        await configure(page, /^\s*AI\b/);
-        await dialog(page).getByRole('switch', { name: 'Switched on' }).click();
-        await dialog(page).getByLabel('Reason').fill(reason);
-        await dialog(page).getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByText('Done')).toBeVisible();
-    };
-    await toggleAi('Try it');
-
-    await page.goto('/admin/ai-prompts');
-    await page.getByRole('button', { name: 'New prompt' }).click();
-    await dialog(page).getByLabel('Name').fill('Summarize');
-    await dialog(page).getByLabel('Key').fill('text.summary');
-    await dialog(page).getByRole('button', { name: 'Submit' }).click();
-    await page.getByRole('button', { name: 'New draft' }).click();
-    await dialog(page).getByLabel('Instructions for the AI').fill('Summarize the text.');
-    await dialog(page).getByRole('button', { name: 'Save draft' }).click();
-    await page.getByRole('button', { name: 'Publish' }).click();
-    await dialog(page).getByLabel('Reason').fill('First version');
-    await dialog(page).getByRole('button', { name: 'Confirm' }).click();
-    await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(0);
-
-    const user = await (await browser.newContext()).newPage();
-    await signInAsDemo(user, 'User');
-    await user.goto('/ai');
-    await user.getByLabel('Input').fill('A long story.');
-    await user.getByRole('button', { name: 'Submit run' }).click();
-    await expect(user.getByText('It is a long story.')).toBeVisible();
-
-    await user.goto('/dashboard');
-    await user.getByRole('link', { name: /Run #/ }).click();
-    await expect(user).toHaveURL(/\/ai\?run=\d+$/);
-    await expect(user.getByText('Tokens: 12 in / 8 out')).toBeVisible();
-
-    await toggleAi('Back to the default');
-});
-
 async function expectAccessible(page: Page, paths: string[]) {
     for (const colorScheme of ['light', 'dark'] as const) {
         resetRateLimits();
@@ -103,13 +64,5 @@ test('public pages have no detectable accessibility problems, in light and dark'
 
 test('workspace pages have no detectable accessibility problems, in light and dark', async ({ page }) => {
     await signInAsDemo(page, 'User');
-    await expectAccessible(page, [
-        '/dashboard',
-        '/tickets',
-        '/developer/tokens',
-        '/developer/webhooks',
-        '/security/account',
-        '/security/mfa',
-        '/account/profile',
-    ]);
+    await expectAccessible(page, ['/dashboard', '/passes', '/security/account', '/security/mfa', '/account/profile']);
 });

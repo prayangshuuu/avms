@@ -91,7 +91,7 @@ export default function Welcome() {
                                 <Building2 className="h-3.5 w-3.5" />
                                 Sample Pass
                             </span>
-                            <VisitorPassStatusBadge status="expected" label="Valid for Entry" />
+                            <VisitorPassStatusBadge status="expected" label="Valid for Entry" darkSurface />
                         </div>
                         <p className="mt-3 text-xl font-semibold tracking-tight">Jordan Lee</p>
                         <p className="text-xs text-slate-300">

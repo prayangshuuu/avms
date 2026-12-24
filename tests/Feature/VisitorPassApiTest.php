@@ -107,4 +107,38 @@ class VisitorPassApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'pass_expired');
     }
+
+    public function test_resident_can_filter_and_show_pass_and_gate_can_search_and_404(): void
+    {
+        $resident = User::factory()->create(['role' => UserRole::User->value]);
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
+
+        $expected = VisitorPass::factory()->for($resident, 'resident')->create(['visitor_name' => 'Maya', 'unit_number' => 'A-101']);
+        $expired = VisitorPass::factory()->for($resident, 'resident')->expired()->create(['visitor_name' => 'Old']);
+
+        $this->actingAs($resident)
+            ->getJson("/api/v1/visitor-passes/{$expected->id}")
+            ->assertOk()
+            ->assertJsonPath('data.entry_code', $expected->entry_code);
+
+        $this->actingAs($resident)
+            ->getJson('/api/v1/visitor-passes?status=expected')
+            ->assertOk();
+
+        $this->actingAs($resident)
+            ->getJson('/api/v1/visitor-passes?status=expired')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $expired->id);
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/admin/gate/passes?q=A-101&status=expected')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/gate/lookup', ['entry_code' => 'AVM-NOPE99'])
+            ->assertStatus(404)
+            ->assertJsonPath('error.code', 'visitor_pass_not_found');
+    }
 }

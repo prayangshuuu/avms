@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsDemo, test } from './helpers';
 
-test('resident creates visitor pass, guest views public pass, and admin checks in and out at gate', async ({ page, context }) => {
+test('resident creates visitor pass, guest views public pass, and admin checks in and out at gate', async ({ page, browser }) => {
     await signInAsDemo(page, 'User');
     await page.goto('/passes');
 
@@ -18,26 +18,29 @@ test('resident creates visitor pass, guest views public pass, and admin checks i
     expect(openPassHref).toBeTruthy();
 
     // Open public pass in a fresh context (unauthenticated) on a phone-sized viewport
-    const guestPage = await context.newPage();
-    await guestPage.setViewportSize({ width: 375, height: 812 });
+    const guestContext = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const guestPage = await guestContext.newPage();
     await guestPage.goto(openPassHref!);
     await expect(guestPage.getByRole('heading', { name: 'Taylor Brooks' })).toBeVisible();
     await expect(guestPage.getByText(codeText)).toBeVisible();
     await expect(guestPage.getByRole('img', { name: `Visitor pass QR code for ${codeText}` })).toBeVisible();
     await expectNoSidewaysScroll(guestPage);
-    await guestPage.close();
+    await guestContext.close();
 
-    // Sign in as Admin and verify + check in + check out at /gate
-    await signInAsDemo(page, 'Admin');
-    await page.goto('/gate');
+    // Sign in as Admin in a fresh context and verify + check in + check out at /gate
+    const adminContext = await browser.newContext();
+    const adminPage = await adminContext.newPage();
+    await signInAsDemo(adminPage, 'Admin');
+    await adminPage.goto('/gate');
 
-    await page.getByLabel('Entry code').fill(codeText);
-    await page.getByRole('button', { name: 'Verify Code' }).click();
+    await adminPage.getByLabel('Entry code').fill(codeText);
+    await adminPage.getByRole('button', { name: 'Verify Code' }).click();
 
-    await expect(page.getByText('Taylor Brooks').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Check In' }).first().click();
-    await expect(page.getByText('Checked In').first()).toBeVisible();
+    await expect(adminPage.getByText('Taylor Brooks').first()).toBeVisible();
+    await adminPage.getByRole('button', { name: 'Check In' }).first().click();
+    await expect(adminPage.getByText('Checked In').first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Check Out' }).first().click();
-    await expect(page.getByText('Checked Out').first()).toBeVisible();
+    await adminPage.getByRole('button', { name: 'Check Out' }).first().click();
+    await expect(adminPage.getByText('Checked Out').first()).toBeVisible();
+    await adminContext.close();
 });
