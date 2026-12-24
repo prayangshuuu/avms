@@ -74,6 +74,8 @@ class VisitorPassServiceTest extends TestCase
         $this->assertSame(VisitorPassStatus::CheckedOut, $checkedOut->status);
         $this->assertNotNull($checkedOut->checked_out_at);
         $this->assertSame($staff->id, $checkedOut->checked_out_by);
+        $this->assertSame($staff->id, $checkedOut->checkedOutBy?->id);
+        $this->assertSame($resident->id, $checkedOut->resident?->id);
     }
 
     public function test_expired_pass_cannot_be_checked_in(): void
