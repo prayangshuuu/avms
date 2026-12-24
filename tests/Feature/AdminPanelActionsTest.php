@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Resources\WebhookDeliveryResource;
+use App\Filament\Widgets\AdminStatsOverview;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Services\TotpService;
@@ -74,5 +75,6 @@ class AdminPanelActionsTest extends TestCase
     {
         $this->assertFalse(WebhookDeliveryResource::canEdit(new WebhookDelivery) || WebhookDeliveryResource::canDelete(new WebhookDelivery));
         $this->assertFalse(UserResource::canEdit($this->admin) || UserResource::canDelete($this->admin));
+        Livewire::test(AdminStatsOverview::class)->assertOk();
     }
 }

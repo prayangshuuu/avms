@@ -40,4 +40,18 @@ class PublicVisitorPassTest extends TestCase
         $this->get('/passes/nonexistenttoken1234567890')
             ->assertNotFound();
     }
+
+    public function test_expired_and_checked_out_passes_report_effective_status(): void
+    {
+        $expired = VisitorPass::factory()->expired()->create();
+        $checkedOut = VisitorPass::factory()->checkedOut()->create();
+
+        $this->get("/passes/{$expired->pass_token}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('pass.status', 'expired'));
+
+        $this->get("/passes/{$checkedOut->pass_token}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('pass.status', 'checked_out'));
+    }
 }
