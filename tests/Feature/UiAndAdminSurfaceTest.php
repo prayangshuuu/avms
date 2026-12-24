@@ -73,6 +73,9 @@ class UiAndAdminSurfaceTest extends TestCase
             '/admin/users',
             '/admin/audit-events',
             '/admin/webhook-deliveries',
+            '/admin/faq-categories',
+            '/admin/faq',
+            '/admin/legal',
         ] as $path) {
             $this->actingAs($user)->get($path)->assertForbidden();
             $this->actingAs($admin)->get($path)->assertOk();
