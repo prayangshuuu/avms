@@ -27,6 +27,8 @@ class LegalDocumentResource extends Resource
 {
     protected static ?string $model = LegalDocument::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
 
     protected static ?int $navigationSort = 8;

@@ -1,6 +1,6 @@
 import { appRoute } from '@/lib/routes';
 import { type Module, type NavItem, type User } from '@/types';
-import { BookOpen, HelpCircle, KeyRound, LayoutGrid, LockKeyhole, QrCode, Shield, ShieldCheck, Webhook } from 'lucide-react';
+import { LayoutGrid, LockKeyhole, QrCode, Shield, ShieldCheck } from 'lucide-react';
 
 export const isAdmin = (user: User | null | undefined): boolean => user?.role === 'admin';
 
@@ -13,8 +13,6 @@ const workspaceItems: NavItem[] = [
     { title: 'Dashboard', url: appRoute('dashboard'), icon: LayoutGrid },
     { title: 'Visitor Passes', url: appRoute('passes.index'), icon: QrCode },
     // make:module adds new modules above this line.
-    { title: 'API Tokens', url: appRoute('developer.tokens'), icon: KeyRound },
-    { title: 'Webhooks', url: appRoute('developer.webhooks'), icon: Webhook },
     { title: 'Sessions & Privacy', url: appRoute('security.account'), icon: Shield },
 ];
 
@@ -31,10 +29,7 @@ export const mainNavItems = (admin: boolean, isOn: IsOn): NavItem[] =>
 export const paletteNavItems = (user: User | null | undefined, isOn: IsOn): NavItem[] =>
     user ? [...mainNavItems(isAdmin(user), isOn), ...(isAdmin(user) ? [] : accountItems)] : [];
 
-export const footerNavItems: NavItem[] = [
-    { title: 'FAQ', url: appRoute('faq.index'), icon: HelpCircle },
-    { title: 'API Docs', url: appRoute('api.docs.ui'), icon: BookOpen },
-];
+export const footerNavItems: NavItem[] = [];
 
 /** Served outside Inertia, so these need a full page load. */
 export const isExternalPage = (url: string): boolean => url.startsWith('/admin') || url.startsWith('/docs/');

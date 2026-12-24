@@ -78,7 +78,7 @@ test('the command palette is keyboard operable and lists workspace pages', () =>
     const input = screen.getByRole('combobox', { name: 'Search commands' });
 
     fireEvent.change(input, { target: { value: 'to' } });
-    fireEvent.change(input, { target: { value: 'webhooks' } });
+    fireEvent.change(input, { target: { value: 'visitor passes' } });
     expect(screen.getAllByRole('option')).toHaveLength(1);
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.keyDown(input, { key: 'ArrowDown' });

@@ -19,6 +19,8 @@ class WebhookDeliveryResource extends Resource
 {
     protected static ?string $model = WebhookDelivery::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;
 
     protected static ?int $navigationSort = 5;

@@ -23,6 +23,8 @@ class FaqCategoryResource extends Resource
 {
     protected static ?string $model = FaqCategory::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $navigationParentItem = 'FAQ';
 
     protected static ?int $navigationSort = 8;

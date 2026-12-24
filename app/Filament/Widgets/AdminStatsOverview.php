@@ -5,7 +5,6 @@ namespace App\Filament\Widgets;
 use App\Enums\VisitorPassStatus;
 use App\Models\User;
 use App\Models\VisitorPass;
-use App\Models\WebhookDelivery;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -27,10 +26,6 @@ class AdminStatsOverview extends StatsOverviewWidget
                 ->description('Currently on site')
                 ->descriptionIcon(Heroicon::OutlinedShieldCheck)
                 ->color('success'),
-            Stat::make('Webhook Deliveries', (string) WebhookDelivery::query()->count())
-                ->description('Dispatched events')
-                ->descriptionIcon(Heroicon::OutlinedPaperAirplane)
-                ->color('info'),
         ];
     }
 }

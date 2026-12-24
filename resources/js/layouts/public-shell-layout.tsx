@@ -40,12 +40,6 @@ export default function PublicShellLayout({ children }: PublicShellLayoutProps) 
                                 <Link href="/" className="hover:text-foreground transition-colors">
                                     Home
                                 </Link>
-                                <Link href="/faq" className="hover:text-foreground transition-colors">
-                                    FAQ
-                                </Link>
-                                <a href="/docs/api" className="hover:text-foreground transition-colors">
-                                    API Docs
-                                </a>
                             </nav>
                         </div>
 
@@ -92,12 +86,6 @@ export default function PublicShellLayout({ children }: PublicShellLayoutProps) 
                                 <Link href="/" onClick={() => setMobileMenuOpen(false)} className="hover:bg-muted rounded-md px-2 py-1.5">
                                     Home
                                 </Link>
-                                <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="hover:bg-muted rounded-md px-2 py-1.5">
-                                    FAQ
-                                </Link>
-                                <a href="/docs/api" onClick={() => setMobileMenuOpen(false)} className="hover:bg-muted rounded-md px-2 py-1.5">
-                                    API Docs
-                                </a>
                                 <button
                                     type="button"
                                     onClick={() => {

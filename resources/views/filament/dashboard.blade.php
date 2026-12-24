@@ -1,15 +1,12 @@
 @php
     use App\Filament\Resources\AuditEventResource;
     use App\Filament\Resources\UserResource;
-    use App\Filament\Resources\WebhookDeliveryResource;
     use Illuminate\Support\Number;
 
-    $failedOnly = ['filters' => ['status' => ['value' => 'failed']]];
     $stats = [
         ['Users', $users, $newUsers ? "{$newUsers} new this week" : 'None new this week', false, 'heroicon-o-users', UserResource::getUrl()],
         ['Expected visitors', $expectedPasses, 'Awaiting gate check-in', false, 'heroicon-o-qr-code', route('gate.index')],
         ['Checked in now', $checkedInPasses, 'Currently on site', false, 'heroicon-o-shield-check', route('gate.index')],
-        ['Webhooks, 24 h', $deliveries, $failedDeliveries ? "{$failedDeliveries} failed" : 'None failed', $failedDeliveries > 0, 'heroicon-o-paper-airplane', WebhookDeliveryResource::getUrl(parameters: $failedDeliveries ? $failedOnly : [])],
     ];
     $checks = [
         'database' => 'Database',
